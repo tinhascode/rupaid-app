@@ -20,6 +20,8 @@
     "@angular/platform-server": "^22.3.0",
     "@angular/router": "^22.3.0",
     "@angular/ssr": "^22.3.2",
+    "@fontsource-variable/sora": "^6.0.0",
+    "@lucide/angular": "^1.96.0",
     "express": "^5.1.0",
     "rxjs": "~7.8.0",
     "tslib": "^2.3.0"

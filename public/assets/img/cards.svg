@@ -1,0 +1,91 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 620 480" fill="none">
+  <defs>
+    <linearGradient id="lime" x1="0" x2=".95" y2="1">
+      <stop stop-color="#efffa9"/><stop offset=".45" stop-color="#caf568"/><stop offset="1" stop-color="#98d441"/>
+    </linearGradient>
+    <linearGradient id="pine" x1=".2" x2=".85" y2=".95">
+      <stop stop-color="#4cac7b"/><stop offset=".42" stop-color="#227353"/><stop offset="1" stop-color="#0a372b"/>
+    </linearGradient>
+    <linearGradient id="rim" x2="1" y2=".5">
+      <stop stop-color="#fff"/><stop offset=".6" stop-color="#fff" stop-opacity=".1"/><stop offset="1" stop-color="#cdff91"/>
+    </linearGradient>
+    <linearGradient id="metal" x2="1" y2=".8">
+      <stop stop-color="#acab8a"/><stop offset=".3" stop-color="#fffde1"/><stop offset=".5" stop-color="#deddb8"/><stop offset=".68" stop-color="#fffdeb"/><stop offset="1" stop-color="#b8b598"/>
+    </linearGradient>
+    <linearGradient id="edge" x2=".18" y2="1">
+      <stop stop-color="#6aa735"/><stop offset=".4" stop-color="#e3ff9e"/><stop offset="1" stop-color="#568a2d"/>
+    </linearGradient>
+    <filter id="shadow" x="-50%" y="-50%" width="200%" height="220%">
+      <feDropShadow dx="0" dy="18" stdDeviation="16" flood-color="#051b13" flood-opacity=".46"/>
+    </filter>
+    <clipPath id="card"><rect width="334" height="207" rx="22"/></clipPath>
+    <g id="brand" fill="#103d2b">
+      <path d="M64 0h102a55 58 0 0 1 14 114l29 32q6 10-5 10H84q-10 0-5-10l35-55q6-11 19-11h25a20 20 0 0 0 0-40H45q-9 0-4-9L53 7q3-7 11-7"/>
+      <path d="M17 55h91q12 0 7 11l-5 10q-4 8-13 8H7q-9 0-5-10l6-13q3-6 9-6m12 42h45q11 0 6 11l-5 10q-4 8-13 8H17q-10 0-6-9l7-14q3-6 11-6"/>
+    </g>
+    <g id="coin">
+      <ellipse cx="-6" cy="4" rx="41" ry="46" fill="url(#edge)"/>
+      <ellipse rx="41" ry="46" fill="url(#lime)" stroke="url(#rim)" stroke-width="2"/>
+      <ellipse rx="33" ry="37" stroke="#628f2b" stroke-opacity=".6" stroke-width="2"/>
+      <ellipse cy="1.5" rx="33" ry="37" stroke="#fff" stroke-opacity=".6"/>
+      <use xlink:href="#brand" transform="translate(-24 -16) scale(.214)" opacity=".86"/>
+    </g>
+    <path id="spark" fill="#ecffbc" d="M0-19Q1-1 16 0Q1 1 0 19Q-1 1-16 0Q-1-1 0-19"/>
+    <path id="wave" d="M-10 199C130 220 152 68 215 70S298 114 370-34"/>
+    <g id="waves">
+      <use xlink:href="#wave"/><use xlink:href="#wave" y="8"/><use xlink:href="#wave" y="16"/>
+      <use xlink:href="#wave" y="24"/><use xlink:href="#wave" y="32"/><use xlink:href="#wave" y="40"/>
+      <use xlink:href="#wave" y="48"/><use xlink:href="#wave" y="56"/>
+    </g>
+    <g id="dots" fill="#23442a">
+      <circle r="3"/><circle cx="11" r="3"/><circle cx="22" r="3"/><circle cx="33" r="3"/>
+    </g>
+  </defs>
+  <g transform="rotate(-23 310 248)" stroke="#dbffac" stroke-width=".8">
+    <ellipse cx="310" cy="248" rx="327" ry="124" opacity=".31"/>
+    <ellipse cx="310" cy="248" rx="302" ry="153" opacity=".17"/>
+  </g>
+  <g filter="url(#shadow)">
+    <g transform="translate(210 91) rotate(14) skewX(-5)">
+      <rect y="5" width="334" height="207" rx="22" fill="#0a3827"/>
+      <rect width="334" height="207" rx="22" fill="url(#pine)" stroke="url(#rim)" stroke-opacity=".5" stroke-width="1.6"/>
+      <g clip-path="url(#card)" stroke="#89e79f" stroke-opacity=".3">
+        <use xlink:href="#waves"/><use xlink:href="#waves" y="64"/>
+      </g>
+      <circle cx="270" cy="165" r="19" fill="#ffffff" opacity=".56"/>
+      <circle cx="292" cy="165" r="19" fill="#ffffff" opacity=".42"/>
+    </g>
+  </g>
+  <g filter="url(#shadow)">
+    <g transform="translate(86 188) rotate(-18) skewX(5)">
+      <rect y="6" width="334" height="207" rx="22" fill="url(#edge)"/>
+      <rect width="334" height="207" rx="22" fill="url(#lime)" stroke="url(#rim)" stroke-width="2"/>
+      <g clip-path="url(#card)" stroke="#f6ffcb" stroke-opacity=".6">
+        <use xlink:href="#waves"/><use xlink:href="#waves" y="64"/><use xlink:href="#waves" y="128"/>
+        <path fill="#fff" opacity=".14" d="M-30 152L295-27h90L24 242H-30Z"/>
+      </g>
+      <use xlink:href="#brand" transform="translate(26 24) scale(.275)"/>
+      <g transform="translate(28 95)" stroke="#877e55" stroke-width=".9">
+        <rect width="46" height="35" rx="7" fill="url(#metal)"/>
+        <rect x="14" y="6" width="18" height="23" rx="5"/>
+        <path d="M0 12h14m18 0h14M0 23h14m18 0h14M8 0l8 7m14 0 8-7M8 35l8-7m14 0 8 7"/>
+      </g>
+      <g stroke="#23462d" stroke-width="2.8" stroke-linecap="round">
+        <path d="M281 41q3 4 0 8m6-12q6 8 0 16m6-20q9 12 0 24m6-28q12 16 0 32"/>
+      </g>
+      <use xlink:href="#dots" x="32" y="169"/><use xlink:href="#dots" x="86" y="169"/>
+      <use xlink:href="#dots" x="140" y="169"/><use xlink:href="#dots" x="194" y="169"/>
+    </g>
+  </g>
+  <g filter="url(#shadow)">
+    <use xlink:href="#coin" transform="translate(499 96) rotate(29) scale(.68 .84)"/>
+    <use xlink:href="#coin" transform="translate(155 369) rotate(-27) scale(1.12 1.21)"/>
+  </g>
+  <use xlink:href="#spark" x="130" y="109"/>
+  <use xlink:href="#spark" transform="translate(150 84) scale(.52)"/>
+  <use xlink:href="#spark" transform="translate(484 339) scale(1.24)"/>
+  <use xlink:href="#spark" transform="translate(519 320) scale(.55)"/>
+  <circle cx="349" cy="55" r="4" fill="#c8f169"/>
+  <circle cx="75" cy="302" r="5" fill="#c8f169"/>
+  <circle cx="351" cy="392" r="3" fill="#c8f169"/>
+</svg>
