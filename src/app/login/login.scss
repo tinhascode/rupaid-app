@@ -1,0 +1,137 @@
+main {
+  min-height: 100svh;
+  display: flex;
+  flex-direction: column;
+  background: var(--fundo-login);
+}
+.identity {
+  margin: 12px;
+  padding: clamp(20px, 5vw, 32px);
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background: radial-gradient(ellipse at 75% 60%, #246449, transparent 60%), var(--mata);
+  color: white;
+  border-radius: 24px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  min-height: clamp(166px, 27svh, 245px);
+}
+app-brand {
+  width: clamp(104px, 26vw, 145px);
+}
+.identity p {
+  font-size: clamp(1.18rem, 5.1vw, 2.1rem);
+  line-height: 1.13;
+  font-weight: 650;
+  letter-spacing: -0.055em;
+}
+.identity span {
+  color: var(--broto);
+}
+img {
+  position: absolute;
+  width: 61%;
+  height: auto;
+  right: -8%;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: -1;
+}
+.access {
+  display: grid;
+  place-items: center;
+  padding: clamp(28px, 6vh, 64px) 7vw;
+}
+form {
+  width: min(100%, 400px);
+  display: grid;
+  gap: 21px;
+}
+h1 {
+  font-size: clamp(1.85rem, 4vw, 2.4rem);
+  font-weight: 650;
+}
+form p {
+  margin: -12px 0 12px;
+  color: var(--suave);
+  font-size: 0.95rem;
+}
+.control {
+  position: relative;
+  display: flex;
+  align-items: center;
+  color: var(--suave);
+}
+.control > svg {
+  position: absolute;
+  left: 17px;
+  pointer-events: none;
+}
+.icon {
+  position: absolute;
+  right: 5px;
+}
+input {
+  padding-left: 50px;
+  height: 56px;
+  color: var(--texto);
+}
+#password {
+  padding-right: 52px;
+}
+.btn {
+  margin-top: 8px;
+  height: 56px;
+  font-size: 1rem;
+  gap: 14px;
+}
+.btn svg {
+  transition: translate 0.18s;
+}
+.btn:hover svg {
+  translate: 4px 0;
+}
+@media (min-width: 480px) and (max-width: 799px) {
+  img {
+    max-height: 116%;
+    object-fit: contain;
+    right: -3%;
+  }
+}
+@media (min-width: 800px) {
+  main {
+    flex-direction: row;
+    padding: clamp(16px, 1.8vw, 34px);
+  }
+  .identity {
+    width: 50%;
+    margin: 0;
+    border-radius: 32px;
+    background: radial-gradient(ellipse at 54% 46%, #29684e, transparent 63%), var(--mata);
+    padding: clamp(36px, 4.4vw, 88px);
+    min-height: 590px;
+  }
+  app-brand {
+    width: clamp(145px, 12vw, 210px);
+  }
+  .identity p {
+    font-size: clamp(2.6rem, 4.25vw, 5.7rem);
+    line-height: 1.08;
+  }
+  img {
+    width: 99%;
+    max-height: 57%;
+    object-fit: contain;
+    top: 44%;
+    right: 0.5%;
+  }
+  .access {
+    width: 50%;
+    padding-inline: 5vw;
+  }
+  form {
+    gap: 24px;
+  }
+}

@@ -1,0 +1,66 @@
+<main>
+  <section class="identity" aria-label="Rupaid">
+    <app-brand />
+    <img src="assets/img/cards.svg" alt="" width="620" height="480" fetchpriority="high" />
+    <p>Seu dinheiro,<br /><span>sob controle.</span></p>
+  </section>
+  <section class="access">
+    <form [formGroup]="form" (ngSubmit)="submit()">
+      <h1>Boas-vindas!</h1>
+      <p>Entre na sua conta para continuar.</p>
+      <label class="field"
+        >E-mail
+        <span class="control">
+          <svg lucideMail />
+          <input
+            type="email"
+            formControlName="email"
+            autocomplete="email"
+            placeholder="seu@email.com"
+            required
+          />
+        </span>
+        @if (form.controls.email.touched && form.controls.email.invalid) {
+          <span class="error">Informe um e-mail válido.</span>
+        }
+      </label>
+      <div class="field">
+        <label for="password">Senha</label>
+        <div class="control">
+          <svg lucideLockKeyhole />
+          <input
+            id="password"
+            [type]="visible() ? 'text' : 'password'"
+            formControlName="password"
+            autocomplete="current-password"
+            placeholder="Digite sua senha"
+            required
+          />
+          <button
+            type="button"
+            class="icon"
+            (click)="visible.set(!visible())"
+            [attr.aria-label]="visible() ? 'Ocultar senha' : 'Mostrar senha'"
+          >
+            @if (visible()) {
+              <svg lucideEyeOff />
+            } @else {
+              <svg lucideEye />
+            }
+          </button>
+        </div>
+        @if (form.controls.password.touched && form.controls.password.invalid) {
+          <span class="error">Informe sua senha.</span>
+        }
+      </div>
+      @if (request.error()) {
+        <div class="error" role="alert">{{ request.error() }}</div>
+      } @else if (session.expired()) {
+        <div role="status">Sua sessão expirou. Entre novamente.</div>
+      }
+      <button type="submit" class="btn" [disabled]="request.busy()">
+        {{ request.busy() ? 'Entrando…' : 'Entrar' }} <svg lucideArrowRight />
+      </button>
+    </form>
+  </section>
+</main>
