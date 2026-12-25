@@ -1,0 +1,144 @@
+<div class="stack">
+  <div class="row between">
+    <h1>Resumo mensal</h1>
+    <app-month-picker />
+  </div>
+  @if (data.error()) {
+    <app-load-error [error]="data.error()" (retry)="data.reload()" />
+  } @else if (data.value(); as report) {
+    @let summary = report.summary;
+    @let types = report.byType;
+    @let comparison = report.comparisonWithPreviousMonth;
+    <div class="grid">
+      <section class="card hero">
+        <div class="row">
+          <svg lucideWallet />
+          {{ summary.balanceCents === null ? 'Gastos do mês' : 'Sobra do mês' }}
+          @let hidden = preferences.settings().hideAmounts;
+          <button
+            class="icon"
+            [attr.aria-label]="hidden ? 'Mostrar valores' : 'Ocultar valores'"
+            (click)="preferences.toggle('hideAmounts')"
+          >
+            @if (hidden) {
+              <svg lucideEyeOff />
+            } @else {
+              <svg lucideEye />
+            }
+          </button>
+        </div>
+        <strong class="balance">{{
+          money(summary.balanceCents ?? summary.totalSpentCents)
+        }}</strong>
+        @if (summary.committedPercent !== null) {
+          <div class="track"><div [style.width.%]="summary.committedPercent"></div></div>
+          <p>{{ percent(summary.committedPercent) }} do líquido comprometido</p>
+        } @else {
+          <p>Cadastre seu salário para ver quanto sobra.</p>
+        }
+      </section>
+      <section class="card">
+        <div class="row between">
+          <h2>Salário do mês</h2>
+          @if (report.salary) {
+            <button class="icon" aria-label="Editar salário" (click)="editing.set(true)">
+              <svg lucidePencil />
+            </button>
+          }
+        </div>
+        @if (report.salary; as salary) {
+          <div class="row between stat">
+            Bruto <strong>{{ money(salary.grossCents) }}</strong>
+          </div>
+          <div class="row between stat">
+            Descontos <strong>{{ money(salary.discountsCents) }}</strong>
+          </div>
+          <div class="row between stat net">
+            Líquido <strong>{{ money(salary.netCents) }}</strong>
+          </div>
+        } @else {
+          <p class="muted stat">Ainda não há salário cadastrado para este mês.</p>
+          <button class="btn stat" (click)="editing.set(true)">Cadastrar salário</button>
+        }
+      </section>
+      <section class="card categories">
+        <div class="row between">
+          <h2>Gastos por categoria</h2>
+          <a class="link" routerLink="/categorias">Gerenciar <svg lucideArrowUpRight /></a>
+        </div>
+        @for (item of report.byCategory; track item.categoryId) {
+          <div class="category" [class.over]="(item.exceededCents ?? 0) > 0">
+            <div class="row">
+              <span class="dot" [style.background-color]="item.color"></span>
+              <strong class="grow">{{ item.name }}</strong>
+              <span class="amount">{{ money(item.totalSpentCents) }}</span>
+            </div>
+            @if (item.limitUsagePercent !== null && item.monthlyLimitCents !== null) {
+              <div class="track"><div [style.width.%]="item.limitUsagePercent"></div></div>
+              <div class="row between">
+                <small
+                  >{{ percent(item.limitUsagePercent) }} de
+                  {{ money(item.monthlyLimitCents) }}</small
+                >
+                @if (item.exceededCents) {
+                  <small class="error">{{ money(item.exceededCents) }} acima do limite</small>
+                }
+              </div>
+            } @else {
+              <small>Sem limite definido</small>
+            }
+          </div>
+        } @empty {
+          <p class="empty">Crie uma categoria para organizar seus gastos.</p>
+        }
+      </section>
+      <div class="stack side">
+        <section class="card">
+          <div class="row between">
+            <h2>Total gasto</h2>
+            <a class="link" routerLink="/gastos">Extrato <svg lucideArrowUpRight /></a>
+          </div>
+          <strong class="total">{{ money(summary.totalSpentCents) }}</strong>
+          <div class="track types" [class.filled]="summary.totalSpentCents > 0">
+            <div [style.width.%]="types.fixedPercent"></div>
+          </div>
+          <div class="row between stat">
+            <span><i class="dot"></i> Fixos · {{ percent(types.fixedPercent) }}</span>
+            <strong>{{ money(types.fixedCents) }}</strong>
+          </div>
+          <div class="row between stat">
+            <span
+              ><i class="dot variable"></i> Variáveis · {{ percent(types.variablePercent) }}</span
+            >
+            <strong>{{ money(types.variableCents) }}</strong>
+          </div>
+        </section>
+        <section class="card">
+          <h2>Comparativo de gastos</h2>
+          <p class="muted stat">
+            {{ monthLabel(comparison.previousMonth) }} ·
+            {{ money(comparison.previousTotalSpentCents) }}
+          </p>
+          <p class="stat">
+            <strong>{{ money(abs(comparison.diffCents)) }}</strong>
+            @if (comparison.diffPercent !== null) {
+              ({{ percent(abs(comparison.diffPercent)) }})
+            }
+            {{
+              comparison.diffCents === 0
+                ? 'de diferença'
+                : comparison.diffCents > 0
+                  ? 'a mais'
+                  : 'a menos'
+            }}
+          </p>
+        </section>
+      </div>
+    </div>
+  } @else {
+    <p role="status">Carregando resumo…</p>
+  }
+</div>
+@if (editing()) {
+  <app-salary-editor (closed)="editing.set(false)" />
+}
