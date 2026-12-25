@@ -1,0 +1,23 @@
+.intro {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+  background: var(--mata);
+  color: white;
+  animation: fade 0.24s 0.8s forwards;
+}
+app-brand {
+  width: min(62vw, 340px);
+}
+:host:focus-within .intro {
+  display: none;
+}
+@keyframes fade {
+  to {
+    opacity: 0;
+    visibility: hidden;
+  }
+}
