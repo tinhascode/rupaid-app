@@ -1,0 +1,74 @@
+<app-modal
+  [heading]="original() ? 'Editar gasto' : 'Novo gasto'"
+  [busy]="save.busy()"
+  (closed)="closed.emit()"
+>
+  @if (categories.error()) {
+    <app-load-error [error]="categories.error()" (retry)="categories.reload()" />
+  } @else if (categories.value(); as items) {
+    @if (items.length) {
+      <form class="stack" [formGroup]="form" (ngSubmit)="submit()">
+        <label class="field"
+          >Descrição
+          <input
+            formControlName="description"
+            placeholder="Ex.: Supermercado"
+            maxlength="255"
+            required
+          />
+        </label>
+        <div class="split">
+          <label class="field"
+            >Valor (R$)
+            <input formControlName="amount" inputmode="decimal" placeholder="0,00" required />
+          </label>
+          <label class="field"
+            >Data
+            <input formControlName="date" type="date" min="0001-01-01" max="9999-12-31" required />
+          </label>
+        </div>
+        <label class="field"
+          >Categoria
+          <select formControlName="categoryId" required>
+            <option value="" disabled>Selecione uma categoria</option>
+            @for (item of items; track item.id) {
+              <option [value]="item.id">{{ item.name }}</option>
+            }
+          </select>
+        </label>
+        <div class="split">
+          <label class="field"
+            >Pagamento
+            <select formControlName="paymentMethod">
+              @for (method of methods; track method[0]) {
+                <option [value]="method[0]">{{ method[1] }}</option>
+              }
+            </select>
+          </label>
+          <label class="field"
+            >Tipo
+            <select formControlName="type">
+              @for (type of types; track type[0]) {
+                <option [value]="type[0]">{{ type[1] }}</option>
+              }
+            </select>
+          </label>
+        </div>
+        @if (form.invalid && form.touched) {
+          <p class="error">Preencha todos os campos e use um valor positivo, como 49,90.</p>
+        }
+        <app-editor-actions
+          label="Salvar gasto"
+          [canDelete]="!!original()"
+          [request]="save"
+          (remove)="remove()"
+        />
+      </form>
+    } @else {
+      <p>Antes de lançar um gasto, cadastre uma categoria.</p>
+      <a class="link" routerLink="/categorias" (click)="closed.emit()">Ir para categorias</a>
+    }
+  } @else {
+    <p role="status">Carregando categorias…</p>
+  }
+</app-modal>
