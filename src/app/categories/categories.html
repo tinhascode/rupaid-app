@@ -1,0 +1,66 @@
+<div class="stack">
+  <div class="row between">
+    <h1>Categorias</h1>
+    <button class="btn" (click)="edit()"><svg lucidePlus /> Nova categoria</button>
+  </div>
+  <section class="card">
+    <h2>Limites mensais</h2>
+    @if (categories.error()) {
+      <app-load-error [error]="categories.error()" (retry)="categories.reload()" />
+    } @else if (categories.value(); as items) {
+      @for (item of items; track item.id) {
+        <button class="list-item" (click)="edit(item)" [attr.aria-label]="'Editar ' + item.name">
+          <span class="dot" [style.background-color]="item.color"></span>
+          <span class="grow">
+            <strong>{{ item.name }}</strong>
+            <small>{{
+              item.monthlyLimitCents === null
+                ? 'Sem limite'
+                : money(item.monthlyLimitCents) + ' por mês'
+            }}</small>
+          </span>
+          <svg lucidePencil />
+        </button>
+      } @empty {
+        <p class="empty">Crie sua primeira categoria para começar a lançar gastos.</p>
+      }
+    } @else {
+      <p class="empty" role="status">Carregando categorias…</p>
+    }
+  </section>
+</div>
+
+@if (open()) {
+  <app-modal
+    [heading]="original ? 'Editar categoria' : 'Nova categoria'"
+    [busy]="save.busy()"
+    (closed)="open.set(false)"
+  >
+    <form class="stack" [formGroup]="form" (ngSubmit)="submit()">
+      <div class="row">
+        <label class="field"
+          >Nome
+          <input formControlName="name" maxlength="100" placeholder="Ex.: Alimentação" required />
+        </label>
+        <label class="field">Cor<input type="color" formControlName="color" /></label>
+      </div>
+      @if (form.controls.name.touched && form.controls.name.invalid) {
+        <p class="error">Informe um nome para a categoria.</p>
+      }
+      <label class="field"
+        >Limite mensal (R$)
+        <input formControlName="limit" inputmode="decimal" placeholder="Sem limite" />
+        <small>Deixe em branco para não definir um limite.</small>
+      </label>
+      @if (form.controls.limit.touched && form.controls.limit.invalid) {
+        <p class="error">Informe um valor positivo, como 250,00.</p>
+      }
+      <app-editor-actions
+        label="Salvar categoria"
+        [canDelete]="!!original"
+        [request]="save"
+        (remove)="remove()"
+      />
+    </form>
+  </app-modal>
+}
