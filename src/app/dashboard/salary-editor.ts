@@ -3,16 +3,18 @@ import { rxResource } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { tap } from 'rxjs';
 import { FinanceApi } from '../core/api';
-import { cents, Month, positiveAmount, reais } from '../core/format';
+import { cents, Month, monthLabel, positiveAmount, reais } from '../core/format';
+import { SalaryHistoryItem } from '../core/models';
 import { Submission } from '../core/submission';
+import { TextInput } from '../ui/input';
 import { LoadError } from '../ui/load-error';
 import { Modal } from '../ui/modal';
 
 @Component({
   selector: 'app-salary-editor',
-  imports: [Modal, ReactiveFormsModule, LoadError],
+  imports: [Modal, ReactiveFormsModule, LoadError, TextInput],
   template: `
-    <app-modal heading="Salário do mês" [busy]="save.busy()" (closed)="closed.emit()">
+    <app-modal heading="Salário" [busy]="save.busy()" (closed)="closed.emit()">
       @if (salary.error()) {
         <app-load-error [error]="salary.error()" (retry)="salary.reload()" />
       } @else if (salary.isLoading()) {
@@ -20,14 +22,34 @@ import { Modal } from '../ui/modal';
       } @else {
         <form class="stack" [formGroup]="form" (ngSubmit)="submit()">
           <p>{{ month.label() }}</p>
-          <label class="field"
-            >Salário bruto (R$)
-            <input formControlName="gross" inputmode="decimal" placeholder="0,00" required />
-          </label>
-          <label class="field"
-            >Salário líquido (R$)
-            <input formControlName="net" inputmode="decimal" placeholder="0,00" required />
-          </label>
+          <p class="muted">
+            Vale a partir deste mês e nos seguintes, até uma nova atualização. Os meses anteriores
+            permanecem com o salário que já estava vigente.
+          </p>
+          @if (salary.value(); as current) {
+            @if (current.effectiveFrom !== month.value()) {
+              <p class="muted">
+                O valor atual começou em {{ monthLabel(current.effectiveFrom) }}. Salvar cria uma
+                atualização a partir de {{ month.label() }}.
+              </p>
+            } @else {
+              <p class="muted">Corrigir este mês atualiza o salário que já começou aqui.</p>
+            }
+          }
+          <app-input
+            label="Salário bruto (R$)"
+            formControlName="gross"
+            inputmode="decimal"
+            placeholder="0,00"
+            [required]="true"
+          />
+          <app-input
+            label="Salário líquido (R$)"
+            formControlName="net"
+            inputmode="decimal"
+            placeholder="0,00"
+            [required]="true"
+          />
           @if (form.touched && form.invalid) {
             <p class="error">
               {{
@@ -42,14 +64,50 @@ import { Modal } from '../ui/modal';
           }
           <button class="btn" [disabled]="save.busy()">Salvar salário</button>
         </form>
+        @if (history.error()) {
+          <app-load-error [error]="history.error()" (retry)="history.reload()" />
+        } @else if (history.value(); as items) {
+          @if (items.length) {
+            <section class="history">
+              <h3>Histórico</h3>
+              @for (item of items; track item.id) {
+                <article>
+                  <div class="row between">
+                    <strong>{{ period(item) }}</strong>
+                    @if (item.current) {
+                      <small>Vigente</small>
+                    }
+                  </div>
+                  <p class="muted">
+                    Bruto {{ money(item.grossCents) }} · Líquido {{ money(item.netCents) }}
+                  </p>
+                </article>
+              }
+            </section>
+          }
+        }
       }
     </app-modal>
+  `,
+  styles: `
+    .history {
+      display: grid;
+      gap: 12px;
+      margin-top: 8px;
+      padding-top: 16px;
+      border-top: 1px solid var(--linha);
+    }
+    .history article {
+      display: grid;
+      gap: 4px;
+    }
   `,
 })
 export class SalaryEditor {
   readonly closed = output();
   private readonly api = inject(FinanceApi);
   protected readonly month = inject(Month);
+  protected readonly monthLabel = monthLabel;
   protected readonly save = new Submission();
   protected readonly form = inject(FormBuilder).nonNullable.group(
     {
@@ -69,6 +127,17 @@ export class SalaryEditor {
         }),
       ),
   });
+  protected readonly history = rxResource({ stream: () => this.api.salaries() });
+
+  protected money(cents: number) {
+    return new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(cents / 100);
+  }
+
+  protected period(item: SalaryHistoryItem) {
+    if (item.current || !item.effectiveUntil) return monthLabel(item.effectiveFrom);
+    if (item.effectiveUntil === item.effectiveFrom) return monthLabel(item.effectiveFrom);
+    return `${monthLabel(item.effectiveFrom)} a ${monthLabel(item.effectiveUntil)}`;
+  }
 
   protected submit() {
     this.form.markAllAsTouched();

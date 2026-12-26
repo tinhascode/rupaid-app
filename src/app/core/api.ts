@@ -14,6 +14,7 @@ import {
   InvestmentsOverview,
   PaymentMethod,
   Salary,
+  SalaryHistoryItem,
   SalaryInput,
 } from './models';
 
@@ -71,6 +72,10 @@ export class FinanceApi {
           error.status === 404 ? of(null) : throwError(() => error),
         ),
       );
+  }
+
+  salaries() {
+    return this.http.get<SalaryHistoryItem[]>(`${this.url}/salaries`);
   }
 
   saveSalary(month: string, input: SalaryInput) {

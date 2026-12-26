@@ -52,6 +52,11 @@ export interface SalaryTotals extends SalaryInput {
 export interface Salary extends SalaryTotals {
   id: string;
   month: string;
+  effectiveFrom: string;
+}
+export interface SalaryHistoryItem extends Salary {
+  effectiveUntil: string | null;
+  current: boolean;
 }
 
 export interface DashboardData {

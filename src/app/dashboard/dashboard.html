@@ -56,8 +56,9 @@
           <div class="row between stat net">
             Líquido <strong>{{ money(salary.netCents) }}</strong>
           </div>
+          <p class="muted stat">Vale neste mês e nos seguintes, até uma nova atualização.</p>
         } @else {
-          <p class="muted stat">Ainda não há salário cadastrado para este mês.</p>
+          <p class="muted stat">Ainda não há salário vigente neste mês.</p>
           <button class="btn stat" (click)="editing.set(true)">Cadastrar salário</button>
         }
       </section>
