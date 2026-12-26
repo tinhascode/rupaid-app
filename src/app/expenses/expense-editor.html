@@ -12,30 +12,31 @@
     @if (methods.value(); as paymentMethods) {
       @if (items.length && paymentMethods.length) {
         <form class="stack" [formGroup]="form" (ngSubmit)="submit()">
-          <label class="field"
-            >Descrição
-            <input
-              formControlName="description"
-              placeholder="Ex.: Supermercado"
-              maxlength="255"
-              required
-            />
-          </label>
+          <app-input
+            label="Descrição"
+            formControlName="description"
+            placeholder="Ex.: Supermercado"
+            maxlength="255"
+            [required]="true"
+          />
           <div class="split">
-            <label class="field"
-              >Valor (R$)
-              <input formControlName="amount" inputmode="decimal" placeholder="0,00" required />
-            </label>
-            <label class="field"
-              >Data
-              <input
-                formControlName="date"
-                type="date"
-                min="0001-01-01"
-                max="9999-12-31"
-                required
-              />
-            </label>
+            <app-input
+              [label]="
+                form.controls.recurrence.value === 'YEARLY' ? 'Valor anual (R$)' : 'Valor (R$)'
+              "
+              formControlName="amount"
+              inputmode="decimal"
+              placeholder="0,00"
+              [required]="true"
+            />
+            <app-input
+              [label]="form.controls.recurrence.value === 'NONE' ? 'Data' : 'Início'"
+              type="date"
+              formControlName="date"
+              min="0001-01-01"
+              max="9999-12-31"
+              [required]="true"
+            />
           </div>
           <div class="stack">
             <span class="label" id="categoria-label">Categoria</span>
@@ -56,35 +57,81 @@
               }
             </div>
           </div>
+          <app-select
+            label="Recorrência"
+            formControlName="recurrence"
+            [options]="recurrenceOptions"
+            [hint]="
+              form.controls.recurrence.value === 'MONTHLY'
+                ? 'O valor cheio entra todo mês, a partir do início, até você cancelar.'
+                : form.controls.recurrence.value === 'YEARLY'
+                  ? 'O valor anual é dividido em 12 meses e o ciclo se renova até o cancelamento.'
+                  : ''
+            "
+          />
           <div class="split">
-            <label class="field"
-              >Pagamento
-              <select formControlName="paymentMethodId" required>
-                <option value="" disabled>Selecione o pagamento</option>
-                @for (method of paymentMethods; track method.id) {
-                  <option [value]="method.id">{{ method.name }}</option>
-                }
-              </select>
-            </label>
-            <label class="field"
-              >Tipo
-              <select formControlName="type">
-                @for (type of types; track type[0]) {
-                  <option [value]="type[0]">{{ type[1] }}</option>
-                }
-              </select>
-            </label>
+            <app-select
+              label="Pagamento"
+              formControlName="paymentMethodId"
+              placeholder="Selecione o pagamento"
+              [options]="methodOptions(paymentMethods)"
+            />
+            <app-select label="Tipo" formControlName="type" [options]="typeOptions" />
           </div>
-          @if (form.invalid && form.touched) {
+          @if (submitted && form.invalid) {
             <p class="error">Preencha todos os campos e use um valor positivo, como 49,90.</p>
           }
           <app-editor-actions
             label="Salvar gasto"
             [canDelete]="!!original()"
+            [confirmText]="
+              original()?.recurrence && original()?.recurrence !== 'NONE'
+                ? 'Excluir apaga o histórico inteiro desta recorrência. Para manter o passado, cancele.'
+                : 'Confirmar exclusão? Essa ação não pode ser desfeita.'
+            "
             [request]="save"
             (remove)="remove()"
           />
         </form>
+        @if (original(); as expense) {
+          @if (expense.recurrence !== 'NONE') {
+            <div class="stack recurrence">
+              @if (expense.cancelledAt) {
+                <p class="muted">
+                  Recorrência cancelada em {{ expense.cancelledAt.slice(8) }}/{{
+                    expense.cancelledAt.slice(5, 7)
+                  }}/{{ expense.cancelledAt.slice(0, 4) }}. O mês do cancelamento ainda entra no
+                  total.
+                </p>
+                <button
+                  class="btn secondary"
+                  type="button"
+                  [disabled]="save.busy()"
+                  (click)="reactivate()"
+                >
+                  Reativar recorrência
+                </button>
+              } @else {
+                <app-input
+                  label="Cancelar a partir de"
+                  type="date"
+                  [min]="expense.date"
+                  [value]="cancelDate"
+                  hint="O mês do cancelamento ainda conta. Excluir apaga o histórico inteiro da recorrência."
+                  (valueChange)="cancelDate = $event"
+                />
+                <button
+                  class="btn secondary"
+                  type="button"
+                  [disabled]="save.busy()"
+                  (click)="cancelRecurrence()"
+                >
+                  Cancelar recorrência
+                </button>
+              }
+            </div>
+          }
+        }
       } @else {
         <p>O catálogo de categorias ou de pagamentos ainda não está disponível.</p>
         <a class="link" routerLink="/categorias" (click)="closed.emit()">Ver categorias</a>

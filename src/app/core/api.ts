@@ -85,10 +85,17 @@ export class FinanceApi {
   saveExpense(input: ExpenseInput, original?: Expense) {
     const url = `${this.url}/expenses`;
     if (!original) return this.http.post<Expense>(url, input).pipe(tap(this.invalidate));
-    const patch = changedFields(original, input);
+    const patch: Partial<ExpenseInput> & { cancelledAt?: null } = changedFields(original, input);
+    if (patch.recurrence === 'NONE' && original.cancelledAt) patch.cancelledAt = null;
     return Object.keys(patch).length
       ? this.http.patch<Expense>(`${url}/${original.id}`, patch).pipe(tap(this.invalidate))
       : of(original);
+  }
+
+  setExpenseCancellation(id: string, cancelledAt: string | null) {
+    return this.http
+      .patch<Expense>(`${this.url}/expenses/${id}`, { cancelledAt })
+      .pipe(tap(this.invalidate));
   }
 
   deleteExpense(id: string) {

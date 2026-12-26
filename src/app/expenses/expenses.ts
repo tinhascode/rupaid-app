@@ -3,14 +3,15 @@ import { rxResource } from '@angular/core/rxjs-interop';
 import { LucideChevronRight } from '@lucide/angular';
 import { FinanceApi } from '../core/api';
 import { money, Month } from '../core/format';
-import { Expense, expenseTypes } from '../core/models';
+import { Expense, expenseRecurrences, expenseTypes } from '../core/models';
 import { CategoryMark } from '../ui/category-mark';
 import { LoadError } from '../ui/load-error';
 import { MonthPicker } from '../ui/month-picker';
+import { SelectField, SelectOption } from '../ui/select';
 import { ExpenseEditor } from './expense-editor';
 
 @Component({
-  imports: [ExpenseEditor, MonthPicker, CategoryMark, LoadError, LucideChevronRight],
+  imports: [ExpenseEditor, MonthPicker, CategoryMark, LoadError, LucideChevronRight, SelectField],
   template: `
     <div class="stack">
       <div class="row between">
@@ -23,17 +24,13 @@ import { ExpenseEditor } from './expense-editor';
           @if (categories.error()) {
             <app-load-error [error]="categories.error()" (retry)="categories.reload()" />
           } @else {
-            <select
-              aria-label="Filtrar por categoria"
-              #filter
+            <app-select
+              ariaLabel="Filtrar por categoria"
+              [compact]="true"
               [value]="categoryId()"
-              (change)="categoryId.set(filter.value)"
-            >
-              <option value="">Todas as categorias</option>
-              @for (category of categories.value(); track category.id) {
-                <option [value]="category.id">{{ category.name }}</option>
-              }
-            </select>
+              [options]="categoryOptions()"
+              (valueChange)="categoryId.set($event)"
+            />
           }
         </div>
         @if (expenses.error()) {
@@ -42,17 +39,28 @@ import { ExpenseEditor } from './expense-editor';
           @for (item of items; track item.id) {
             @let category = item.category ?? lookup().get(item.categoryId);
             @let method = item.paymentMethod ?? methods().get(item.paymentMethodId);
+            @let day = item.occurrenceDate ?? item.date;
             <button class="list-item" (click)="selected.set(item)">
               <app-category-mark [name]="category?.name ?? ''" [color]="category?.color" />
               <span class="grow">
                 <strong>{{ item.description }}</strong>
                 <small
-                  >{{ item.date.slice(8) }}/{{ item.date.slice(5, 7) }} ·
+                  >{{ day.slice(8) }}/{{ day.slice(5, 7) }} ·
                   {{ category?.name ?? 'Categoria' }}</small
                 >
-                <small>{{ method?.name ?? 'Pagamento' }} · {{ types[item.type] }}</small>
+                <small
+                  >{{ method?.name ?? 'Pagamento' }} · {{ types[item.type]
+                  }}{{
+                    item.recurrence && item.recurrence !== 'NONE'
+                      ? ' · ' + recurrences[item.recurrence]
+                      : ''
+                  }}{{ item.cancelledAt ? ' · Cancelada' : '' }}</small
+                >
+                @if (item.recurrence === 'YEARLY') {
+                  <small>Rateio de {{ money(item.amountCents) }} no ano</small>
+                }
               </span>
-              <span class="amount">{{ money(item.amountCents) }}</span>
+              <span class="amount">{{ money(item.monthAmountCents ?? item.amountCents) }}</span>
               <svg lucideChevronRight />
             </button>
           } @empty {
@@ -74,21 +82,23 @@ import { ExpenseEditor } from './expense-editor';
     }
   `,
   styles: `
-    select {
-      font-size: 0.86rem;
-      max-width: 100%;
-      min-height: 44px;
-    }
     .row {
       margin-bottom: 12px;
+      align-items: stretch;
+    }
+    app-select {
+      width: 100%;
+    }
+    @media (min-width: 560px) {
+      .row {
+        align-items: center;
+      }
+      app-select {
+        width: min(100%, 255px);
+      }
     }
     .muted {
       margin-top: 14px;
-    }
-    @media (min-width: 580px) {
-      select {
-        width: 255px;
-      }
     }
   `,
 })
@@ -97,10 +107,18 @@ export class Expenses {
   private readonly month = inject(Month);
   protected readonly money = money;
   protected readonly types = expenseTypes;
+  protected readonly recurrences = expenseRecurrences;
   protected readonly categoryId = signal('');
   protected readonly selected = signal<Expense | null>(null);
   protected readonly categories = rxResource({ stream: () => this.api.categories() });
   private readonly paymentMethods = rxResource({ stream: () => this.api.paymentMethods() });
+  protected readonly categoryOptions = computed<SelectOption[]>(() => [
+    { value: '', label: 'Todas as categorias' },
+    ...(this.categories.hasValue() ? this.categories.value() : []).map((category) => ({
+      value: category.id,
+      label: category.name,
+    })),
+  ]);
   protected readonly lookup = computed(
     () =>
       new Map(

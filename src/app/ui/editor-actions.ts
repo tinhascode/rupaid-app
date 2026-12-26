@@ -10,7 +10,7 @@ import { Submission } from '../core/submission';
       <div role="alert" class="error">{{ request().error() }}</div>
     }
     @if (confirming()) {
-      <p role="alert">Confirmar exclusão? Essa ação não pode ser desfeita.</p>
+      <p role="alert">{{ confirmText() }}</p>
       <div class="actions">
         <button
           type="button"
@@ -61,6 +61,7 @@ export class EditorActions {
   readonly request = input.required<Submission>();
   readonly label = input.required<string>();
   readonly canDelete = input(false);
+  readonly confirmText = input('Confirmar exclusão? Essa ação não pode ser desfeita.');
   readonly remove = output();
   protected readonly confirming = signal(false);
 

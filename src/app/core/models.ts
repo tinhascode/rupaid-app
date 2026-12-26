@@ -20,6 +20,11 @@ export interface PaymentMethod {
 }
 
 export const expenseTypes = { FIXED: 'Fixo', VARIABLE: 'Variável' };
+export const expenseRecurrences = {
+  NONE: 'Pontual',
+  MONTHLY: 'Todo mês',
+  YEARLY: 'Anual',
+};
 export interface ExpenseInput {
   description: string;
   amountCents: number;
@@ -27,9 +32,13 @@ export interface ExpenseInput {
   categoryId: string;
   paymentMethodId: string;
   type: keyof typeof expenseTypes;
+  recurrence: keyof typeof expenseRecurrences;
 }
 export interface Expense extends ExpenseInput {
   id: string;
+  cancelledAt: string | null;
+  occurrenceDate?: string;
+  monthAmountCents?: number;
   category?: Category;
   paymentMethod?: PaymentMethod;
 }

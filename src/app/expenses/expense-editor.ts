@@ -4,16 +4,27 @@ import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { FinanceApi } from '../core/api';
 import { cents, Month, nonBlank, positiveAmount, reais, today } from '../core/format';
-import { Expense, expenseTypes } from '../core/models';
+import { Expense, expenseRecurrences, expenseTypes, PaymentMethod } from '../core/models';
 import { Submission } from '../core/submission';
 import { CategoryMark } from '../ui/category-mark';
 import { EditorActions } from '../ui/editor-actions';
+import { TextInput } from '../ui/input';
 import { LoadError } from '../ui/load-error';
 import { Modal } from '../ui/modal';
+import { SelectField, SelectOption } from '../ui/select';
 
 @Component({
   selector: 'app-expense-editor',
-  imports: [ReactiveFormsModule, RouterLink, CategoryMark, EditorActions, Modal, LoadError],
+  imports: [
+    ReactiveFormsModule,
+    RouterLink,
+    CategoryMark,
+    EditorActions,
+    Modal,
+    LoadError,
+    TextInput,
+    SelectField,
+  ],
   templateUrl: './expense-editor.html',
   styles: `
     .choices {
@@ -40,6 +51,11 @@ import { Modal } from '../ui/modal';
       font-weight: 550;
       font-size: 0.85rem;
     }
+    .recurrence {
+      margin-top: 18px;
+      padding-top: 16px;
+      border-top: 1px solid var(--linha);
+    }
   `,
 })
 export class ExpenseEditor implements OnInit {
@@ -47,7 +63,13 @@ export class ExpenseEditor implements OnInit {
   readonly closed = output();
   private readonly api = inject(FinanceApi);
   private readonly month = inject(Month);
-  protected readonly types = Object.entries(expenseTypes);
+  protected readonly typeOptions: SelectOption[] = Object.entries(expenseTypes).map(
+    ([value, label]) => ({ value, label }),
+  );
+  protected readonly recurrenceOptions: SelectOption[] = Object.entries(expenseRecurrences).map(
+    ([value, label]) => ({ value, label }),
+  );
+  protected readonly today = today;
   protected readonly save = new Submission();
   protected readonly categories = rxResource({ stream: () => this.api.categories() });
   protected readonly methods = rxResource({ stream: () => this.api.paymentMethods() });
@@ -58,7 +80,10 @@ export class ExpenseEditor implements OnInit {
     categoryId: ['', Validators.required],
     paymentMethodId: ['', Validators.required],
     type: ['VARIABLE' as keyof typeof expenseTypes, Validators.required],
+    recurrence: ['NONE' as keyof typeof expenseRecurrences, Validators.required],
   });
+  protected cancelDate = today();
+  protected submitted = false;
 
   ngOnInit() {
     const expense = this.original();
@@ -72,10 +97,14 @@ export class ExpenseEditor implements OnInit {
       categoryId: expense?.categoryId ?? '',
       paymentMethodId: expense?.paymentMethodId ?? '',
       type: expense?.type ?? 'VARIABLE',
+      recurrence: expense?.recurrence ?? 'NONE',
     });
+    const start = expense?.date ?? this.form.controls.date.value;
+    this.cancelDate = today() < start ? start : today();
   }
 
   protected submit() {
+    this.submitted = true;
     this.form.markAllAsTouched();
     if (this.form.invalid) return;
     const { amount, description, ...fields } = this.form.getRawValue();
@@ -102,5 +131,24 @@ export class ExpenseEditor implements OnInit {
   protected remove() {
     const expense = this.original();
     if (expense) this.save.run(this.api.deleteExpense(expense.id), () => this.closed.emit());
+  }
+
+  protected methodOptions(methods: PaymentMethod[]): SelectOption[] {
+    return methods.map((method) => ({ value: method.id, label: method.name }));
+  }
+
+  protected cancelRecurrence() {
+    const expense = this.original();
+    if (!expense || this.cancelDate < expense.date) return;
+    this.save.run(this.api.setExpenseCancellation(expense.id, this.cancelDate), () =>
+      this.closed.emit(),
+    );
+  }
+
+  protected reactivate() {
+    const expense = this.original();
+    if (expense) {
+      this.save.run(this.api.setExpenseCancellation(expense.id, null), () => this.closed.emit());
+    }
   }
 }
