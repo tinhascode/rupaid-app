@@ -3,10 +3,10 @@ import { inject, Injectable, InjectionToken, signal } from '@angular/core';
 import { catchError, of, tap, throwError } from 'rxjs';
 import {
   Category,
-  CategoryInput,
   DashboardData,
   Expense,
   ExpenseInput,
+  PaymentMethod,
   Salary,
   SalaryInput,
 } from './models';
@@ -23,10 +23,7 @@ export function changedFields<T extends object>(original: T, input: T): Partial<
   return patch;
 }
 
-export function errorMessage(
-  error: unknown,
-  conflict = 'Já existe uma categoria com esse nome.',
-): string {
+export function errorMessage(error: unknown): string {
   if (error instanceof HttpErrorResponse) {
     switch (error.status) {
       case 0:
@@ -37,8 +34,6 @@ export function errorMessage(
         return 'E-mail ou senha inválidos.';
       case 404:
         return 'Registro não encontrado.';
-      case 409:
-        return conflict;
       case 429: {
         const seconds = Number(error.headers.get('Retry-After'));
         return `Muitas tentativas. Aguarde ${seconds > 0 ? `${seconds} segundos` : 'um momento'} e tente novamente.`;
@@ -78,17 +73,8 @@ export class FinanceApi {
     return this.http.get<Category[]>(`${this.url}/categories`);
   }
 
-  saveCategory(input: CategoryInput, original?: Category) {
-    const url = `${this.url}/categories`;
-    if (!original) return this.http.post<Category>(url, input).pipe(tap(this.invalidate));
-    const patch = changedFields(original, input);
-    return Object.keys(patch).length
-      ? this.http.patch<Category>(`${url}/${original.id}`, patch).pipe(tap(this.invalidate))
-      : of(original);
-  }
-
-  deleteCategory(id: string) {
-    return this.http.delete<void>(`${this.url}/categories/${id}`).pipe(tap(this.invalidate));
+  paymentMethods() {
+    return this.http.get<PaymentMethod[]>(`${this.url}/payment-methods`);
   }
 
   expenses(month: string, categoryId: string) {

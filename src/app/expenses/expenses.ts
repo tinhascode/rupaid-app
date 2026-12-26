@@ -3,7 +3,7 @@ import { rxResource } from '@angular/core/rxjs-interop';
 import { LucideChevronRight } from '@lucide/angular';
 import { FinanceApi } from '../core/api';
 import { money, Month } from '../core/format';
-import { Expense, expenseTypes, paymentMethods } from '../core/models';
+import { Expense, expenseTypes } from '../core/models';
 import { LoadError } from '../ui/load-error';
 import { MonthPicker } from '../ui/month-picker';
 import { ExpenseEditor } from './expense-editor';
@@ -40,6 +40,7 @@ import { ExpenseEditor } from './expense-editor';
         } @else if (expenses.value(); as items) {
           @for (item of items; track item.id) {
             @let category = item.category ?? lookup().get(item.categoryId);
+            @let method = item.paymentMethod ?? methods().get(item.paymentMethodId);
             <button class="list-item" (click)="selected.set(item)">
               <span class="dot" [style.background-color]="category?.color"></span>
               <span class="grow">
@@ -48,7 +49,7 @@ import { ExpenseEditor } from './expense-editor';
                   >{{ item.date.slice(8) }}/{{ item.date.slice(5, 7) }} ·
                   {{ category?.name ?? 'Categoria' }}</small
                 >
-                <small>{{ methods[item.paymentMethod] }} · {{ types[item.type] }}</small>
+                <small>{{ method?.name ?? 'Pagamento' }} · {{ types[item.type] }}</small>
               </span>
               <span class="amount">{{ money(item.amountCents) }}</span>
               <svg lucideChevronRight />
@@ -94,15 +95,23 @@ export class Expenses {
   private readonly api = inject(FinanceApi);
   private readonly month = inject(Month);
   protected readonly money = money;
-  protected readonly methods = paymentMethods;
   protected readonly types = expenseTypes;
   protected readonly categoryId = signal('');
   protected readonly selected = signal<Expense | null>(null);
   protected readonly categories = rxResource({ stream: () => this.api.categories() });
+  private readonly paymentMethods = rxResource({ stream: () => this.api.paymentMethods() });
   protected readonly lookup = computed(
     () =>
       new Map(
         this.categories.hasValue() ? this.categories.value().map((item) => [item.id, item]) : [],
+      ),
+  );
+  protected readonly methods = computed(
+    () =>
+      new Map(
+        this.paymentMethods.hasValue()
+          ? this.paymentMethods.value().map((item) => [item.id, item])
+          : [],
       ),
   );
   protected readonly expenses = rxResource({

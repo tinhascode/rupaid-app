@@ -4,7 +4,7 @@ import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { FinanceApi } from '../core/api';
 import { cents, Month, nonBlank, positiveAmount, reais, today } from '../core/format';
-import { Expense, expenseTypes, paymentMethods } from '../core/models';
+import { Expense, expenseTypes } from '../core/models';
 import { Submission } from '../core/submission';
 import { EditorActions } from '../ui/editor-actions';
 import { LoadError } from '../ui/load-error';
@@ -20,16 +20,16 @@ export class ExpenseEditor implements OnInit {
   readonly closed = output();
   private readonly api = inject(FinanceApi);
   private readonly month = inject(Month);
-  protected readonly methods = Object.entries(paymentMethods);
   protected readonly types = Object.entries(expenseTypes);
   protected readonly save = new Submission();
   protected readonly categories = rxResource({ stream: () => this.api.categories() });
+  protected readonly methods = rxResource({ stream: () => this.api.paymentMethods() });
   protected readonly form = inject(FormBuilder).nonNullable.group({
     description: ['', [nonBlank, Validators.maxLength(255)]],
     amount: ['', positiveAmount],
     date: ['', [Validators.required, Validators.pattern(/^\d{4}-\d{2}-\d{2}$/)]],
     categoryId: ['', Validators.required],
-    paymentMethod: ['PIX' as keyof typeof paymentMethods, Validators.required],
+    paymentMethodId: ['', Validators.required],
     type: ['VARIABLE' as keyof typeof expenseTypes, Validators.required],
   });
 
@@ -43,7 +43,7 @@ export class ExpenseEditor implements OnInit {
         expense?.date ??
         (current.startsWith(this.month.value()) ? current : `${this.month.value()}-01`),
       categoryId: expense?.categoryId ?? '',
-      paymentMethod: expense?.paymentMethod ?? 'PIX',
+      paymentMethodId: expense?.paymentMethodId ?? '',
       type: expense?.type ?? 'VARIABLE',
     });
   }

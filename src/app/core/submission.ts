@@ -8,7 +8,7 @@ export class Submission {
   readonly busy = signal(false);
   readonly error = signal('');
 
-  run(request: Observable<unknown>, onSuccess: () => void, conflict?: string) {
+  run(request: Observable<unknown>, onSuccess: () => void) {
     if (this.busy()) return;
     this.busy.set(true);
     this.error.set('');
@@ -19,7 +19,7 @@ export class Submission {
       )
       .subscribe({
         next: onSuccess,
-        error: (error) => this.error.set(errorMessage(error, conflict)),
+        error: (error) => this.error.set(errorMessage(error)),
       });
   }
 }

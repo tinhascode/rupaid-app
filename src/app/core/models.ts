@@ -7,34 +7,31 @@ export interface TokenResponse {
   expiresIn: number;
 }
 
-export interface CategoryInput {
+export interface Category {
+  id: string;
   name: string;
   color: string;
-  monthlyLimitCents: number | null;
-}
-export interface Category extends CategoryInput {
-  id: string;
 }
 
-export const paymentMethods = {
-  PIX: 'Pix',
-  DEBIT: 'Débito',
-  CREDIT: 'Crédito',
-  CASH: 'Dinheiro',
-  OTHER: 'Outro',
-};
+export interface PaymentMethod {
+  id: string;
+  code: string;
+  name: string;
+}
+
 export const expenseTypes = { FIXED: 'Fixo', VARIABLE: 'Variável' };
 export interface ExpenseInput {
   description: string;
   amountCents: number;
   date: string;
   categoryId: string;
-  paymentMethod: keyof typeof paymentMethods;
+  paymentMethodId: string;
   type: keyof typeof expenseTypes;
 }
 export interface Expense extends ExpenseInput {
   id: string;
-  category?: Omit<Category, 'monthlyLimitCents'>;
+  category?: Category;
+  paymentMethod?: PaymentMethod;
 }
 export interface SalaryInput {
   grossCents: number;
@@ -56,9 +53,10 @@ export interface DashboardData {
     balanceCents: number | null;
     committedPercent: number | null;
   };
-  byCategory: (CategoryInput & {
+  byCategory: (Category & {
     categoryId: string;
     totalSpentCents: number;
+    monthlyLimitCents: number | null;
     limitUsagePercent: number | null;
     exceededCents: number | null;
   })[];

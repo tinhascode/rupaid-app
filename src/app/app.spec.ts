@@ -69,7 +69,7 @@ describe('App', () => {
     expect(router.url).toBe('/login');
   });
 
-  it('exibe saldo negativo, excesso de limite e percentuais acima de 100%', async () => {
+  it('exibe saldo negativo e percentuais acima de 100%', async () => {
     sessionStorage.setItem(
       'rupaid.session',
       JSON.stringify({ token: 'teste', expiresAt: Date.now() + 60000 }),
@@ -93,9 +93,9 @@ describe('App', () => {
           name: 'Casa',
           color: '#112233',
           totalSpentCents: 13000,
-          monthlyLimitCents: 10000,
-          limitUsagePercent: 130,
-          exceededCents: 3000,
+          monthlyLimitCents: null,
+          limitUsagePercent: null,
+          exceededCents: null,
         },
       ],
       comparisonWithPreviousMonth: {
@@ -109,7 +109,8 @@ describe('App', () => {
     const text = fixture.nativeElement.textContent.replace(/\s+/g, ' ');
     expect(text).toContain('-R$ 30,00');
     expect(text).toContain('130% do líquido');
-    expect(text).toContain('R$ 30,00 acima do limite');
+    expect(text).toContain('Casa');
+    expect(text).not.toContain('acima do limite');
     const root = fixture.nativeElement as HTMLElement;
     root.querySelector<HTMLButtonElement>('[aria-label="Ocultar valores"]')!.click();
     fixture.detectChanges();
@@ -177,20 +178,25 @@ describe('App', () => {
     TestBed.inject(Month).value.set('2027-01');
     await TestBed.inject(Router).navigateByUrl('/gastos');
     fixture.detectChanges();
-    const category = { id: 'c', name: 'Casa', color: '#112233', monthlyLimitCents: null };
+    const category = { id: 'c', name: 'Casa', color: '#112233' };
+    const method = { id: 'p', code: 'PIX', name: 'Pix' };
     const expense = {
       id: 'g',
       categoryId: 'c',
+      paymentMethodId: 'p',
       description: 'Luz',
       amountCents: 9000,
       date: '2027-01-05',
-      paymentMethod: 'PIX',
       type: 'VARIABLE',
+      category,
+      paymentMethod: method,
     };
     http.expectOne(`${url}/categories`).flush([category]);
+    http.expectOne(`${url}/payment-methods`).flush([method]);
     http.expectOne(`${url}/expenses?month=2027-01&limit=100`).flush([expense]);
     await fixture.whenStable();
     expect(root.querySelector('.list-item')?.textContent).toContain('Casa');
+    expect(root.querySelector('.list-item')?.textContent).toContain('Pix');
     fill(root, 'select', 'c');
     fixture.detectChanges();
     const filtered = `${url}/expenses?month=2027-01&limit=100&categoryId=c`;
@@ -199,6 +205,7 @@ describe('App', () => {
     root.querySelector<HTMLButtonElement>('.list-item')!.click();
     fixture.detectChanges();
     http.expectOne(`${url}/categories`).flush([category]);
+    http.expectOne(`${url}/payment-methods`).flush([method]);
     await fixture.whenStable();
     root.querySelector<HTMLButtonElement>('[aria-label=Excluir]')!.click();
     fixture.detectChanges();
@@ -232,43 +239,35 @@ describe('App', () => {
     request.flush({});
   });
 
-  it('exige confirmação ao excluir categoria e explica conflito de vínculos', async () => {
+  it('lista o catálogo fixo de categorias sem ações de edição', async () => {
     const fixture = TestBed.createComponent(Categories);
     const http = TestBed.inject(HttpTestingController);
-    const url = `${TestBed.inject(API_URL)}/categories`;
     fixture.detectChanges();
     http
-      .expectOne(url)
-      .flush([{ id: 'c', name: 'Casa', color: '#aabbcc', monthlyLimitCents: null }]);
+      .expectOne(`${TestBed.inject(API_URL)}/categories`)
+      .flush([{ id: 'c', name: 'Casa', color: '#aabbcc' }]);
     await fixture.whenStable();
     const root = fixture.nativeElement as HTMLElement;
-    root.querySelector<HTMLButtonElement>('.list-item')!.click();
-    fixture.detectChanges();
-    root.querySelector<HTMLButtonElement>('[aria-label=Excluir]')!.click();
-    fixture.detectChanges();
-    http.expectNone(`${url}/c`);
-    root.querySelector<HTMLButtonElement>('.danger')!.click();
-    http
-      .expectOne({ method: 'DELETE', url: `${url}/c` })
-      .flush({}, { status: 409, statusText: 'Conflict' });
-    await fixture.whenStable();
-    expect(root.textContent).toContain('gastos vinculados');
+    expect(root.textContent).toContain('Casa');
+    expect(root.textContent).toContain('Catálogo');
+    expect(root.querySelector('button')).toBeNull();
+    expect(root.querySelector('dialog')).toBeNull();
   });
 
-  it('envia um lançamento com o mês escolhido e os enums da API', async () => {
+  it('envia um lançamento com o mês escolhido e o identificador do pagamento', async () => {
     TestBed.inject(Month).value.set('2024-01');
     const fixture = TestBed.createComponent(ExpenseEditor);
     const http = TestBed.inject(HttpTestingController);
     const url = TestBed.inject(API_URL);
     fixture.detectChanges();
-    http
-      .expectOne(`${url}/categories`)
-      .flush([{ id: 'c', name: 'Casa', color: '#aabbcc', monthlyLimitCents: null }]);
+    http.expectOne(`${url}/categories`).flush([{ id: 'c', name: 'Casa', color: '#aabbcc' }]);
+    http.expectOne(`${url}/payment-methods`).flush([{ id: 'p', code: 'PIX', name: 'Pix' }]);
     await fixture.whenStable();
     const root = fixture.nativeElement as HTMLElement;
     fill(root, '[formControlName=description]', ' Mercado ');
     fill(root, '[formControlName=amount]', '59,90');
     fill(root, '[formControlName=categoryId]', 'c');
+    fill(root, '[formControlName=paymentMethodId]', 'p');
     root.querySelector<HTMLButtonElement>('button[type=submit]')!.click();
     const request = http.expectOne({ method: 'POST', url: `${url}/expenses` });
     expect(request.request.body).toEqual({
@@ -276,7 +275,7 @@ describe('App', () => {
       amountCents: 5990,
       date: '2024-01-01',
       categoryId: 'c',
-      paymentMethod: 'PIX',
+      paymentMethodId: 'p',
       type: 'VARIABLE',
     });
     request.flush({});

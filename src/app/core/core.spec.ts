@@ -62,20 +62,18 @@ describe('Contrato da API', () => {
     expect(result).toHaveBeenCalledWith(null);
   });
 
-  it('remove o limite com null e ignora edições sem mudanças', () => {
-    const input = { name: 'Casa', color: '#aabbcc', monthlyLimitCents: null };
-    const original = { ...input, id: 'abc', monthlyLimitCents: 100 };
-    api.saveCategory(input, original).subscribe();
-    const patch = http.expectOne(`${url}/categories/abc`);
-    expect(patch.request.method).toBe('PATCH');
-    expect(patch.request.body).toEqual({ monthlyLimitCents: null });
-    patch.flush({ ...input, id: 'abc' });
-    api.saveCategory(input, { ...input, id: 'abc' }).subscribe();
-    http.expectNone(`${url}/categories/abc`);
-    expect(api.version()).toBe(1);
+  it('consulta os catálogos fixos de categorias e métodos de pagamento', () => {
+    const categories = vi.fn();
+    const methods = vi.fn();
+    api.categories().subscribe(categories);
+    api.paymentMethods().subscribe(methods);
+    http.expectOne(`${url}/categories`).flush([{ id: 'abc', name: 'Casa', color: '#aabbcc' }]);
+    http.expectOne(`${url}/payment-methods`).flush([{ id: 'pix', code: 'PIX', name: 'Pix' }]);
+    expect(categories).toHaveBeenCalledWith([{ id: 'abc', name: 'Casa', color: '#aabbcc' }]);
+    expect(methods).toHaveBeenCalledWith([{ id: 'pix', code: 'PIX', name: 'Pix' }]);
   });
 
-  it('filtra gastos e envia somente o campo editado, sem a categoria aninhada', () => {
+  it('filtra gastos e envia somente o campo editado, sem objetos aninhados', () => {
     api.expenses('2027-01', 'abc').subscribe();
     const get = http.expectOne((req) => req.url === `${url}/expenses`);
     expect(get.request.params.get('limit')).toBe('100');
@@ -85,14 +83,15 @@ describe('Contrato da API', () => {
     const expense: Expense = {
       id: 'xyz',
       categoryId: 'abc',
+      paymentMethodId: 'pix',
       description: 'Mercado',
       date: '2027-01-01',
-      paymentMethod: 'PIX',
       type: 'VARIABLE',
       amountCents: 799,
       category: { id: 'abc', name: 'Casa', color: '#aabbcc' },
+      paymentMethod: { id: 'pix', code: 'PIX', name: 'Pix' },
     };
-    const { id, category, ...input } = expense;
+    const { id, category, paymentMethod, ...input } = expense;
     api.saveExpense({ ...input, amountCents: 800 }, expense).subscribe();
     const patch = http.expectOne(`${url}/expenses/${id}`);
     expect(patch.request.body).toEqual({ amountCents: 800 });

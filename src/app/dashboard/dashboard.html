@@ -64,32 +64,18 @@
       <section class="card categories">
         <div class="row between">
           <h2>Gastos por categoria</h2>
-          <a class="link" routerLink="/categorias">Gerenciar <svg lucideArrowUpRight /></a>
+          <a class="link" routerLink="/categorias">Ver catálogo <svg lucideArrowUpRight /></a>
         </div>
         @for (item of report.byCategory; track item.categoryId) {
-          <div class="category" [class.over]="(item.exceededCents ?? 0) > 0">
+          <div class="category">
             <div class="row">
               <span class="dot" [style.background-color]="item.color"></span>
               <strong class="grow">{{ item.name }}</strong>
               <span class="amount">{{ money(item.totalSpentCents) }}</span>
             </div>
-            @if (item.limitUsagePercent !== null && item.monthlyLimitCents !== null) {
-              <div class="track"><div [style.width.%]="item.limitUsagePercent"></div></div>
-              <div class="row between">
-                <small
-                  >{{ percent(item.limitUsagePercent) }} de
-                  {{ money(item.monthlyLimitCents) }}</small
-                >
-                @if (item.exceededCents) {
-                  <small class="error">{{ money(item.exceededCents) }} acima do limite</small>
-                }
-              </div>
-            } @else {
-              <small>Sem limite definido</small>
-            }
           </div>
         } @empty {
-          <p class="empty">Crie uma categoria para organizar seus gastos.</p>
+          <p class="empty">Nenhuma categoria disponível no catálogo.</p>
         }
       </section>
       <div class="stack side">
