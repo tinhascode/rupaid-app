@@ -58,29 +58,6 @@ form p {
   color: var(--suave);
   font-size: 0.95rem;
 }
-.control {
-  position: relative;
-  display: flex;
-  align-items: center;
-  color: var(--suave);
-}
-.control > svg {
-  position: absolute;
-  left: 17px;
-  pointer-events: none;
-}
-.icon {
-  position: absolute;
-  right: 5px;
-}
-input {
-  padding-left: 50px;
-  height: 56px;
-  color: var(--texto);
-}
-#password {
-  padding-right: 52px;
-}
 .btn {
   margin-top: 8px;
   height: 56px;

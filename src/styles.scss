@@ -17,6 +17,9 @@
   --fundo-erro: #fff1ec;
   --fundo-login: #fafbf7;
   --perigo: #b8402c;
+  --scroll-trilho: transparent;
+  --scroll-polegar: #1f6f5066;
+  --scroll-polegar-hover: #1f6f50;
   color-scheme: light;
   color: var(--texto);
   background: var(--fundo);
@@ -40,10 +43,34 @@
   --borda-campo: #527163;
   --fundo-erro: #492822;
   --fundo-login: var(--fundo);
+  --scroll-polegar: #a4e7b966;
+  --scroll-polegar-hover: #c8f169;
 }
 
 * {
   box-sizing: border-box;
+  scrollbar-width: thin;
+  scrollbar-color: var(--scroll-polegar) var(--scroll-trilho);
+}
+*::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+*::-webkit-scrollbar-track {
+  background: var(--scroll-trilho);
+}
+*::-webkit-scrollbar-thumb {
+  background: var(--scroll-polegar);
+  border-radius: 999px;
+  border: 2px solid transparent;
+  background-clip: padding-box;
+}
+*::-webkit-scrollbar-thumb:hover {
+  background: var(--scroll-polegar-hover);
+  background-clip: padding-box;
+}
+*::-webkit-scrollbar-corner {
+  background: transparent;
 }
 body,
 h1,
@@ -224,30 +251,8 @@ router-outlet + * {
   font-size: 0.85rem;
   min-width: 0;
 }
-input,
-select {
-  border: 1px solid var(--borda-campo);
-  background: var(--papel);
-  border-radius: 12px;
-  padding: 12px 14px;
-  min-height: 50px;
-  width: 100%;
-  min-width: 0;
-  font-size: 1rem;
-  font-weight: 400;
-}
 input::placeholder {
   color: var(--suave);
-}
-input:focus,
-select:focus {
-  border-color: var(--destaque);
-  outline: none;
-  box-shadow: 0 0 0 3px #1f6f501c;
-}
-.ng-submitted .ng-invalid,
-.ng-touched.ng-invalid {
-  border-color: var(--alerta);
 }
 .actions {
   display: flex;
@@ -293,11 +298,23 @@ select:focus {
 .split {
   display: grid;
   gap: 14px;
-  grid-template-columns: repeat(auto-fit, minmax(min(155px, 100%), 1fr));
+  grid-template-columns: minmax(0, 1fr);
+}
+.split > * {
+  min-width: 0;
 }
 .amount {
   font-weight: 650;
   letter-spacing: -0.03em;
   overflow-wrap: anywhere;
   max-width: 48%;
+}
+@media (min-width: 560px) {
+  .split {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  *::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
 }

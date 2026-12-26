@@ -1,27 +1,14 @@
 import { Component, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
-import {
-  LucideArrowRight,
-  LucideEye,
-  LucideEyeOff,
-  LucideLockKeyhole,
-  LucideMail,
-} from '@lucide/angular';
+import { LucideArrowRight, LucideEye, LucideEyeOff } from '@lucide/angular';
 import { Session } from '../core/session';
 import { Submission } from '../core/submission';
 import { Brand } from '../ui/brand';
+import { TextInput } from '../ui/input';
 
 @Component({
-  imports: [
-    Brand,
-    ReactiveFormsModule,
-    LucideMail,
-    LucideLockKeyhole,
-    LucideEye,
-    LucideEyeOff,
-    LucideArrowRight,
-  ],
+  imports: [Brand, ReactiveFormsModule, LucideEye, LucideEyeOff, LucideArrowRight, TextInput],
   templateUrl: './login.html',
   styleUrl: './login.scss',
 })
