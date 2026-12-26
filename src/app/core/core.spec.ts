@@ -11,6 +11,8 @@ import { provideRouter, Router } from '@angular/router';
 import { API_URL, errorMessage, FinanceApi } from './api';
 import { categoryColor, categoryIcon } from './category-icon';
 import { cents, Month, reais, today } from './format';
+import { buildMonth, outOfRange } from '../ui/calendar';
+import { formatBrDate, parseBrDate } from '../ui/input';
 import { Expense } from './models';
 import { authInterceptor, Session } from './session';
 
@@ -29,6 +31,18 @@ describe('Dados brasileiros', () => {
     expect(categoryIcon('Casa')).toBe('shapes');
     expect(categoryColor('#EF4444')).toBe('#EF4444');
     expect(categoryColor('vermelho')).toBe('#597067');
+  });
+  it('mostra e lê datas no formato brasileiro', () => {
+    expect(formatBrDate('2026-12-26')).toBe('26/12/2026');
+    expect(parseBrDate('26/12/2026')).toBe('2026-12-26');
+    expect(parseBrDate('26/12')).toBe('');
+  });
+  it('monta o mês do calendário e respeita o intervalo permitido', () => {
+    const cells = buildMonth('2026-12-01', '2026-12-10', '2026-12-20');
+    expect(cells).toHaveLength(42);
+    expect(cells.find((cell) => cell.iso === '2026-12-01')?.disabled).toBe(true);
+    expect(cells.find((cell) => cell.iso === '2026-12-15')?.disabled).toBe(false);
+    expect(outOfRange('2026-12-21', '2026-12-10', '2026-12-20')).toBe(true);
   });
   it('preserva a data local e navega entre anos', () => {
     expect(today(new Date('2027-01-01T02:59:00Z'))).toBe('2026-12-31');
@@ -70,6 +84,26 @@ describe('Contrato da API', () => {
     expect(result).toHaveBeenCalledWith(null);
   });
 
+  it('lista o histórico de salários', () => {
+    const result = vi.fn();
+    api.salaries().subscribe(result);
+    http.expectOne(`${url}/salaries`).flush([
+      {
+        id: 's2',
+        month: '2027-03',
+        effectiveFrom: '2027-03',
+        effectiveUntil: null,
+        current: true,
+        grossCents: 1200000,
+        netCents: 900000,
+        discountsCents: 300000,
+      },
+    ]);
+    expect(result).toHaveBeenCalledWith([
+      expect.objectContaining({ effectiveFrom: '2027-03', current: true }),
+    ]);
+  });
+
   it('consulta os catálogos fixos de categorias e métodos de pagamento', () => {
     const categories = vi.fn();
     const methods = vi.fn();
@@ -96,6 +130,8 @@ describe('Contrato da API', () => {
       date: '2027-01-01',
       type: 'VARIABLE',
       amountCents: 799,
+      recurrence: 'NONE',
+      cancelledAt: null,
       category: { id: 'abc', name: 'Casa', color: '#aabbcc' },
       paymentMethod: { id: 'pix', code: 'PIX', name: 'Pix' },
     };
@@ -131,5 +167,35 @@ describe('Contrato da API', () => {
       headers: new HttpHeaders({ 'Retry-After': '42' }),
     });
     expect(errorMessage(error)).toContain('42 segundos');
+  });
+
+  it('consulta a visão geral e a busca de investimentos', () => {
+    const overview = vi.fn();
+    api.investmentsOverview().subscribe(overview);
+    http
+      .expectOne(`${url}/investments/overview`)
+      .flush({ macro: {}, indexes: [], crypto: [], stocks: [], fiis: [] });
+    api.assets('fii', 'mxrf').subscribe();
+    const assets = http.expectOne((req) => req.url === `${url}/investments/assets`);
+    expect(assets.request.params.get('type')).toBe('fii');
+    expect(assets.request.params.get('search')).toBe('mxrf');
+    expect(assets.request.params.get('limit')).toBe('20');
+    assets.flush([]);
+    api.assetDetail('^BVSP').subscribe();
+    http.expectOne(`${url}/investments/assets/%5EBVSP`).flush({});
+    api.cryptoDetail('bitcoin').subscribe();
+    http.expectOne(`${url}/investments/crypto/bitcoin`).flush({});
+    api.cryptoHistory('bitcoin', '1mo').subscribe();
+    const cryptoHistory = http.expectOne(`${url}/investments/crypto/bitcoin/history?range=1mo`);
+    expect(cryptoHistory.request.params.get('range')).toBe('1mo');
+    cryptoHistory.flush({ points: [] });
+    api.assetHistory('PETR4', '1y').subscribe();
+    const assetHistory = http.expectOne(`${url}/investments/assets/PETR4/history?range=1y`);
+    expect(assetHistory.request.params.get('range')).toBe('1y');
+    assetHistory.flush({ points: [] });
+    api.setExpenseCancellation('xyz', '2027-02-20').subscribe();
+    const cancel = http.expectOne(`${url}/expenses/xyz`);
+    expect(cancel.request.body).toEqual({ cancelledAt: '2027-02-20' });
+    cancel.flush({});
   });
 });
