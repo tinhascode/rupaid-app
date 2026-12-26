@@ -2,10 +2,16 @@ import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { inject, Injectable, InjectionToken, signal } from '@angular/core';
 import { catchError, of, tap, throwError } from 'rxjs';
 import {
+  AssetType,
   Category,
   DashboardData,
   Expense,
   ExpenseInput,
+  HistoryRange,
+  InvestmentAsset,
+  InvestmentAssetDetail,
+  InvestmentHistory,
+  InvestmentsOverview,
   PaymentMethod,
   Salary,
   SalaryInput,
@@ -34,6 +40,8 @@ export function errorMessage(error: unknown): string {
         return 'E-mail ou senha inválidos.';
       case 404:
         return 'Registro não encontrado.';
+      case 503:
+        return 'Os dados de mercado estão indisponíveis agora. Tente novamente.';
       case 429: {
         const seconds = Number(error.headers.get('Retry-After'));
         return `Muitas tentativas. Aguarde ${seconds > 0 ? `${seconds} segundos` : 'um momento'} e tente novamente.`;
@@ -96,6 +104,46 @@ export class FinanceApi {
     return this.http
       .patch<Expense>(`${this.url}/expenses/${id}`, { cancelledAt })
       .pipe(tap(this.invalidate));
+  }
+
+  investmentsOverview() {
+    return this.http.get<InvestmentsOverview>(`${this.url}/investments/overview`);
+  }
+
+  crypto(search = '') {
+    const params = { limit: 20, ...(search && { search }) };
+    return this.http.get<InvestmentAsset[]>(`${this.url}/investments/crypto`, { params });
+  }
+
+  assets(type: AssetType, search = '') {
+    const params = { type, limit: 20, ...(search && { search }) };
+    return this.http.get<InvestmentAsset[]>(`${this.url}/investments/assets`, { params });
+  }
+
+  cryptoDetail(id: string) {
+    return this.http.get<InvestmentAssetDetail>(
+      `${this.url}/investments/crypto/${encodeURIComponent(id)}`,
+    );
+  }
+
+  cryptoHistory(id: string, range: HistoryRange) {
+    return this.http.get<InvestmentHistory>(
+      `${this.url}/investments/crypto/${encodeURIComponent(id)}/history`,
+      { params: { range } },
+    );
+  }
+
+  assetDetail(ticker: string) {
+    return this.http.get<InvestmentAssetDetail>(
+      `${this.url}/investments/assets/${encodeURIComponent(ticker)}`,
+    );
+  }
+
+  assetHistory(ticker: string, range: HistoryRange) {
+    return this.http.get<InvestmentHistory>(
+      `${this.url}/investments/assets/${encodeURIComponent(ticker)}/history`,
+      { params: { range } },
+    );
   }
 
   deleteExpense(id: string) {

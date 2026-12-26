@@ -1,0 +1,266 @@
+<div class="stack">
+  <div class="row between">
+    <h1>Investimentos</h1>
+  </div>
+
+  @if (overview.error()) {
+    <section class="card">
+      <app-load-error [error]="overview.error()" (retry)="overview.reload()" />
+    </section>
+  } @else if (overview.value(); as snapshot) {
+    <section class="macro">
+      @for (item of macros; track item.key) {
+        <button class="card macro-card" type="button" (click)="openMacro(item)">
+          <small>{{ item.label }}</small>
+          <strong>{{ macroValue(snapshot.macro[item.key], item.kind) }}</strong>
+          <app-line-chart
+            [compact]="true"
+            [points]="macroSeries(snapshot.macro[item.key])"
+            [caption]="'Evolução de ' + item.label"
+          />
+        </button>
+      }
+    </section>
+
+    @if (snapshot.indexes.length) {
+      <section class="card">
+        <h2>Índices</h2>
+        @for (item of snapshot.indexes; track item.symbol) {
+          <button class="list-item" type="button" (click)="open(item)">
+            <span class="grow">
+              <strong>{{ item.name }}</strong>
+              <small>{{ item.symbol }}</small>
+            </span>
+            <span class="quote">
+              <strong>{{ quote(item.priceBrl) }}</strong>
+              <small
+                [class.up]="(item.changePercent ?? 0) > 0"
+                [class.down]="(item.changePercent ?? 0) < 0"
+                >{{ signedPercent(item.changePercent) }}</small
+              >
+            </span>
+          </button>
+        }
+      </section>
+    }
+  } @else {
+    <p role="status">Carregando indicadores…</p>
+  }
+
+  <section class="card">
+    <div class="row between">
+      <h2>Mercado</h2>
+    </div>
+    <div class="tabs" role="tablist" aria-label="Tipo de ativo">
+      @for (item of tabs; track item.id) {
+        <button
+          type="button"
+          role="tab"
+          [attr.aria-selected]="tab() === item.id"
+          [class.active]="tab() === item.id"
+          (click)="selectTab(item.id)"
+        >
+          {{ item.label }}
+        </button>
+      }
+    </div>
+    <app-input
+      class="search"
+      label="Buscar"
+      icon="search"
+      placeholder="Nome ou código"
+      maxlength="80"
+      [value]="search()"
+      (valueChange)="setSearch($event)"
+    />
+
+    @if (listed.error()) {
+      <app-load-error [error]="listed.error()" (retry)="listed.reload()" />
+    } @else if (
+      listed.isLoading() ||
+      (overview.isLoading() && !query() && tab() !== 'etf' && tab() !== 'bdr' && !overview.error())
+    ) {
+      <p class="empty" role="status">Carregando ativos…</p>
+    } @else {
+      @for (item of assets(); track item.symbol) {
+        <button class="list-item" type="button" (click)="open(item)">
+          @if (item.imageUrl) {
+            <img [src]="item.imageUrl" alt="" />
+          } @else {
+            <span class="badge">{{ item.symbol.slice(0, 3) }}</span>
+          }
+          <span class="grow">
+            <strong>{{ item.name }}</strong>
+            <small>{{ item.symbol }}</small>
+          </span>
+          <span class="quote">
+            <strong>{{ quote(item.priceBrl) }}</strong>
+            <small
+              [class.up]="(item.changePercent ?? 0) > 0"
+              [class.down]="(item.changePercent ?? 0) < 0"
+              >{{ signedPercent(item.changePercent) }}</small
+            >
+          </span>
+        </button>
+      } @empty {
+        <p class="empty">Nenhum ativo encontrado.</p>
+      }
+    }
+  </section>
+</div>
+
+@if (selectedMacro(); as item) {
+  @if (overview.value(); as snapshot) {
+    <app-modal [heading]="item.label" [wide]="true" (closed)="closeDetail()">
+      <div class="stack detail">
+        <strong class="price">{{ macroValue(snapshot.macro[item.key], item.kind) }}</strong>
+        <p class="muted">Série recente do Banco Central</p>
+        <app-line-chart
+          [points]="macroSeries(snapshot.macro[item.key])"
+          [format]="chartFormat(item.kind)"
+          [caption]="'Gráfico de ' + item.label"
+        />
+      </div>
+    </app-modal>
+  }
+}
+
+@if (selected(); as asset) {
+  <app-modal [heading]="asset.name" [wide]="true" (closed)="closeDetail()">
+    @if (shown(); as item) {
+      <div class="stack detail">
+        <div class="row">
+          @if (item.imageUrl) {
+            <img [src]="item.imageUrl" alt="" />
+          }
+          <p class="muted">{{ item.symbol }} · {{ item.source }} · {{ marketTime(item.asOf) }}</p>
+        </div>
+        <strong class="price">{{ quote(item.priceBrl) }}</strong>
+        <p [class.up]="(item.changePercent ?? 0) > 0" [class.down]="(item.changePercent ?? 0) < 0">
+          {{ signedPercent(item.changePercent) }}
+          {{ item.kind === 'crypto' ? 'nas últimas 24h' : 'no dia' }}
+        </p>
+
+        <div class="tabs ranges" role="tablist" aria-label="Período do gráfico">
+          @for (item of ranges; track item[0]) {
+            <button
+              type="button"
+              role="tab"
+              [attr.aria-selected]="range() === item[0]"
+              [class.active]="range() === item[0]"
+              (click)="range.set(item[0])"
+            >
+              {{ item[1] }}
+            </button>
+          }
+        </div>
+
+        @if (detail.isLoading() || history.isLoading()) {
+          <p role="status">Carregando gráfico…</p>
+        } @else if (history.error()) {
+          <app-load-error [error]="history.error()" (retry)="history.reload()" />
+        } @else {
+          <app-line-chart
+            [points]="chartPoints()"
+            [format]="chartFormat('asset')"
+            [caption]="'Gráfico de ' + asset.name + ' em ' + range()"
+          />
+          @if (periodChange() != null) {
+            <p [class.up]="periodChange()! > 0" [class.down]="periodChange()! < 0">
+              {{ signedPercent(periodChange()) }} no período
+            </p>
+          }
+        }
+
+        <div class="stats">
+          <article>
+            <small>Valor de mercado</small>
+            <strong>{{ compactBrl(item.marketCapBrl) }}</strong>
+          </article>
+          <article>
+            <small>Volume</small>
+            <strong>{{ compactBrl(item.volume) }}</strong>
+          </article>
+          @if (item.previousCloseBrl != null) {
+            <article>
+              <small>Fechamento anterior</small>
+              <strong>{{ quote(item.previousCloseBrl) }}</strong>
+            </article>
+          }
+          @if (item.highBrl != null || item.lowBrl != null) {
+            <article>
+              <small>Máxima / mínima</small>
+              <strong>{{ quote(item.highBrl) }} · {{ quote(item.lowBrl) }}</strong>
+            </article>
+          }
+          @if (item.fiftyTwoWeekHighBrl != null || item.fiftyTwoWeekLowBrl != null) {
+            <article>
+              <small>{{ item.kind === 'crypto' ? 'Máxima / mínima histórica' : '52 semanas' }}</small>
+              <strong
+                >{{ quote(item.fiftyTwoWeekHighBrl) }} · {{ quote(item.fiftyTwoWeekLowBrl) }}</strong
+              >
+            </article>
+          }
+          @if (item.priceEarnings != null) {
+            <article>
+              <small>P/L</small>
+              <strong>{{ decimal(item.priceEarnings) }}</strong>
+            </article>
+          }
+          @if (item.stats?.dividendYield != null) {
+            <article>
+              <small>Dividend yield</small>
+              <strong>{{ ratio(item.stats?.dividendYield) }}</strong>
+            </article>
+          }
+        </div>
+
+        @if (detail.error()) {
+          <app-load-error [error]="detail.error()" (retry)="detail.reload()" />
+        }
+        @if (item.profile?.summary) {
+          <h3>Sobre</h3>
+          <p class="muted summary">{{ item.profile?.summary }}</p>
+        }
+        @if (item.dividends?.length) {
+          <h3>Proventos recentes</h3>
+          @for (dividend of item.dividends!.slice(0, 4); track $index) {
+            <div class="row between stat">
+              <span
+                >{{ dividend.label
+                }}{{ dividend.exDate ? ' · ' + dividend.exDate.slice(8) + '/' + dividend.exDate.slice(5, 7) : '' }}</span
+              >
+              <strong>{{ quote(dividend.rateBrl) }}</strong>
+            </div>
+          }
+        }
+        @if (item.fiiFundamentals; as fii) {
+          <h3>Informe da CVM</h3>
+          <div class="stats">
+            <article>
+              <small>Patrimônio</small>
+              <strong>{{ compactBrl(fii.equityBrl) }}</strong>
+            </article>
+            <article>
+              <small>Valor patrimonial</small>
+              <strong>{{ quote(fii.bookValuePerShareBrl) }}</strong>
+            </article>
+            <article>
+              <small>Cotistas</small>
+              <strong>{{ fii.shareholders ?? '—' }}</strong>
+            </article>
+          </div>
+          <p class="muted">
+            Referência {{ fii.referenceDate.slice(8) }}/{{ fii.referenceDate.slice(5, 7) }}/{{
+              fii.referenceDate.slice(0, 4)
+            }}
+          </p>
+        }
+      </div>
+    } @else if (detail.error()) {
+      <app-load-error [error]="detail.error()" (retry)="detail.reload()" />
+    } @else {
+      <p role="status">Carregando detalhe…</p>
+    }
+  </app-modal>
+}

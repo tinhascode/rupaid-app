@@ -5,6 +5,41 @@ const currency = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: '
 const percent = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 2 });
 export const money = (cents: number) => currency.format(cents / 100);
 export const percentage = (value: number) => `${percent.format(value)}%`;
+
+export function quote(value: number | null | undefined) {
+  if (value == null) return '—';
+  const digits = Math.abs(value) >= 1 ? 2 : Math.abs(value) >= 0.01 ? 4 : 8;
+  return new Intl.NumberFormat('pt-BR', {
+    style: 'currency',
+    currency: 'BRL',
+    maximumFractionDigits: digits,
+  }).format(value);
+}
+
+export function compactBrl(value: number | null | undefined) {
+  if (value == null) return '—';
+  return new Intl.NumberFormat('pt-BR', {
+    style: 'currency',
+    currency: 'BRL',
+    notation: 'compact',
+    maximumFractionDigits: 1,
+  }).format(value);
+}
+
+export function signedPercent(value: number | null | undefined) {
+  if (value == null) return '—';
+  return `${value > 0 ? '+' : ''}${percentage(value)}`;
+}
+
+export function marketTime(value: string) {
+  return new Date(value).toLocaleString('pt-BR', {
+    timeZone: 'America/Sao_Paulo',
+    day: '2-digit',
+    month: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+}
 export const reais = (cents?: number | null) =>
   cents == null ? '' : (cents / 100).toFixed(2).replace('.', ',');
 

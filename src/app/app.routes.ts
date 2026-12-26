@@ -26,6 +26,11 @@ export const routes: Routes = [
         loadComponent: () => import('./expenses/expenses').then((m) => m.Expenses),
       },
       {
+        path: 'investimentos',
+        title: 'Investimentos | Rupaid',
+        loadComponent: () => import('./investments/investments').then((m) => m.Investments),
+      },
+      {
         path: 'categorias',
         title: 'Categorias | Rupaid',
         loadComponent: () => import('./categories/categories').then((m) => m.Categories),

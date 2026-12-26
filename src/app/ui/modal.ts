@@ -15,6 +15,7 @@ import { LucideX } from '@lucide/angular';
   template: `
     <dialog
       #dialogElement
+      [class.wide]="wide()"
       aria-labelledby="modal-title"
       (cancel)="$event.preventDefault(); close()"
     >
@@ -42,10 +43,14 @@ import { LucideX } from '@lucide/angular';
       width: 100%;
       max-width: 520px;
       max-height: 92dvh;
+      overflow: auto;
       border: none;
       border-radius: 24px 24px 0 0;
       overscroll-behavior: contain;
       animation: enter 0.18s ease-out;
+    }
+    dialog.wide {
+      max-width: 640px;
     }
     dialog::backdrop {
       background: #051f19a6;
@@ -65,6 +70,7 @@ import { LucideX } from '@lucide/angular';
 export class Modal implements AfterViewInit, OnDestroy {
   readonly heading = input.required<string>();
   readonly busy = input(false);
+  readonly wide = input(false);
   readonly closed = output();
   private readonly element = viewChild.required<ElementRef<HTMLDialogElement>>('dialogElement');
 

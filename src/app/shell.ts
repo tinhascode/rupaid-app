@@ -1,6 +1,7 @@
 import { Component, inject, signal } from '@angular/core';
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import {
+  LucideChartLine,
   LucideLayoutDashboard,
   LucideMoon,
   LucidePlus,
@@ -20,6 +21,7 @@ import { ExpenseEditor } from './expenses/expense-editor';
     RouterLink,
     RouterLinkActive,
     ExpenseEditor,
+    LucideChartLine,
     LucideLayoutDashboard,
     LucideMoon,
     LucideSun,
@@ -37,6 +39,9 @@ import { ExpenseEditor } from './expenses/expense-editor';
         </a>
         <a routerLink="/gastos" routerLinkActive="active" ariaCurrentWhenActive="page">
           <svg lucideReceiptText /> Gastos
+        </a>
+        <a routerLink="/investimentos" routerLinkActive="active" ariaCurrentWhenActive="page">
+          <svg lucideChartLine /> Investir
         </a>
         <a routerLink="/categorias" routerLinkActive="active" ariaCurrentWhenActive="page">
           <svg lucideShapes /> Categorias
