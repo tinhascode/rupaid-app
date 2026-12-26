@@ -37,15 +37,25 @@
               />
             </label>
           </div>
-          <label class="field"
-            >Categoria
-            <select formControlName="categoryId" required>
-              <option value="" disabled>Selecione uma categoria</option>
+          <div class="stack">
+            <span class="label" id="categoria-label">Categoria</span>
+            <div class="choices" role="radiogroup" aria-labelledby="categoria-label">
               @for (item of items; track item.id) {
-                <option [value]="item.id">{{ item.name }}</option>
+                <button
+                  type="button"
+                  role="radio"
+                  [attr.aria-label]="item.name"
+                  [attr.aria-checked]="form.controls.categoryId.value === item.id"
+                  [class.selected]="form.controls.categoryId.value === item.id"
+                  [style.--tone]="item.color"
+                  (click)="pick(item.id)"
+                >
+                  <app-category-mark [name]="item.name" [color]="item.color" />
+                  <span>{{ item.name }}</span>
+                </button>
               }
-            </select>
-          </label>
+            </div>
+          </div>
           <div class="split">
             <label class="field"
               >Pagamento

@@ -8,12 +8,15 @@
     @if (categories.error()) {
       <app-load-error [error]="categories.error()" (retry)="categories.reload()" />
     } @else if (categories.value(); as items) {
-      @for (item of items; track item.id) {
-        <div class="list-item">
-          <span class="dot" [style.background-color]="item.color"></span>
-          <strong class="grow">{{ item.name }}</strong>
-        </div>
-      } @empty {
+      <div class="catalog">
+        @for (item of items; track item.id) {
+          <div class="tile">
+            <app-category-mark [name]="item.name" [color]="item.color" />
+            <strong>{{ item.name }}</strong>
+          </div>
+        }
+      </div>
+      @if (!items.length) {
         <p class="empty">Nenhuma categoria disponível no catálogo.</p>
       }
     } @else {

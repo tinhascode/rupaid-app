@@ -4,12 +4,13 @@ import { LucideChevronRight } from '@lucide/angular';
 import { FinanceApi } from '../core/api';
 import { money, Month } from '../core/format';
 import { Expense, expenseTypes } from '../core/models';
+import { CategoryMark } from '../ui/category-mark';
 import { LoadError } from '../ui/load-error';
 import { MonthPicker } from '../ui/month-picker';
 import { ExpenseEditor } from './expense-editor';
 
 @Component({
-  imports: [ExpenseEditor, MonthPicker, LoadError, LucideChevronRight],
+  imports: [ExpenseEditor, MonthPicker, CategoryMark, LoadError, LucideChevronRight],
   template: `
     <div class="stack">
       <div class="row between">
@@ -42,7 +43,7 @@ import { ExpenseEditor } from './expense-editor';
             @let category = item.category ?? lookup().get(item.categoryId);
             @let method = item.paymentMethod ?? methods().get(item.paymentMethodId);
             <button class="list-item" (click)="selected.set(item)">
-              <span class="dot" [style.background-color]="category?.color"></span>
+              <app-category-mark [name]="category?.name ?? ''" [color]="category?.color" />
               <span class="grow">
                 <strong>{{ item.description }}</strong>
                 <small

@@ -11,12 +11,14 @@ import {
 import { FinanceApi } from '../core/api';
 import { money, Month, monthLabel, percentage } from '../core/format';
 import { Preferences } from '../core/preferences';
+import { CategoryMark } from '../ui/category-mark';
 import { LoadError } from '../ui/load-error';
 import { MonthPicker } from '../ui/month-picker';
 import { SalaryEditor } from './salary-editor';
 
 @Component({
   imports: [
+    CategoryMark,
     LoadError,
     MonthPicker,
     SalaryEditor,

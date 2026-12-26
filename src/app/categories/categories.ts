@@ -1,23 +1,33 @@
 import { Component, inject } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { FinanceApi } from '../core/api';
+import { CategoryMark } from '../ui/category-mark';
 import { LoadError } from '../ui/load-error';
 
 @Component({
-  imports: [LoadError],
+  imports: [CategoryMark, LoadError],
   templateUrl: './categories.html',
   styles: `
-    .list-item {
-      padding-block: 20px;
-      gap: 16px;
-      cursor: default;
-    }
-    .dot {
-      width: 20px;
-      height: 20px;
-    }
     .muted {
       margin: 8px 0 4px;
+    }
+    .catalog {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(108px, 1fr));
+      gap: 12px;
+      margin-top: 16px;
+    }
+    .tile {
+      display: grid;
+      justify-items: center;
+      gap: 10px;
+      padding: 16px 8px;
+      border-radius: 16px;
+      background: var(--fundo);
+      text-align: center;
+    }
+    .tile strong {
+      font-size: 0.82rem;
     }
   `,
 })

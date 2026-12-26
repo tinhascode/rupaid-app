@@ -6,14 +6,41 @@ import { FinanceApi } from '../core/api';
 import { cents, Month, nonBlank, positiveAmount, reais, today } from '../core/format';
 import { Expense, expenseTypes } from '../core/models';
 import { Submission } from '../core/submission';
+import { CategoryMark } from '../ui/category-mark';
 import { EditorActions } from '../ui/editor-actions';
 import { LoadError } from '../ui/load-error';
 import { Modal } from '../ui/modal';
 
 @Component({
   selector: 'app-expense-editor',
-  imports: [ReactiveFormsModule, RouterLink, EditorActions, Modal, LoadError],
+  imports: [ReactiveFormsModule, RouterLink, CategoryMark, EditorActions, Modal, LoadError],
   templateUrl: './expense-editor.html',
+  styles: `
+    .choices {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
+      gap: 8px;
+    }
+    .choices button {
+      display: grid;
+      justify-items: center;
+      gap: 6px;
+      min-height: 76px;
+      padding: 10px 6px;
+      border: 1px solid var(--borda-campo);
+      border-radius: 14px;
+      font-size: 0.72rem;
+      font-weight: 600;
+    }
+    .choices button.selected {
+      border-color: var(--tone);
+      background: color-mix(in srgb, var(--tone) 14%, transparent);
+    }
+    .label {
+      font-weight: 550;
+      font-size: 0.85rem;
+    }
+  `,
 })
 export class ExpenseEditor implements OnInit {
   readonly original = input<Expense>();
@@ -66,6 +93,10 @@ export class ExpenseEditor implements OnInit {
         this.closed.emit();
       },
     );
+  }
+
+  protected pick(id: string) {
+    this.form.controls.categoryId.setValue(id);
   }
 
   protected remove() {

@@ -69,7 +69,7 @@
         @for (item of report.byCategory; track item.categoryId) {
           <div class="category">
             <div class="row">
-              <span class="dot" [style.background-color]="item.color"></span>
+              <app-category-mark [name]="item.name" [color]="item.color" />
               <strong class="grow">{{ item.name }}</strong>
               <span class="amount">{{ money(item.totalSpentCents) }}</span>
             </div>

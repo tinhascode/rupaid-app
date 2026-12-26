@@ -250,6 +250,8 @@ describe('App', () => {
     const root = fixture.nativeElement as HTMLElement;
     expect(root.textContent).toContain('Casa');
     expect(root.textContent).toContain('Catálogo');
+    expect(root.querySelector('.mark')?.getAttribute('style')).toContain('#aabbcc');
+    expect(root.querySelector('.mark svg')).not.toBeNull();
     expect(root.querySelector('button')).toBeNull();
     expect(root.querySelector('dialog')).toBeNull();
   });
@@ -266,7 +268,7 @@ describe('App', () => {
     const root = fixture.nativeElement as HTMLElement;
     fill(root, '[formControlName=description]', ' Mercado ');
     fill(root, '[formControlName=amount]', '59,90');
-    fill(root, '[formControlName=categoryId]', 'c');
+    root.querySelector<HTMLButtonElement>('[aria-label="Casa"]')!.click();
     fill(root, '[formControlName=paymentMethodId]', 'p');
     root.querySelector<HTMLButtonElement>('button[type=submit]')!.click();
     const request = http.expectOne({ method: 'POST', url: `${url}/expenses` });

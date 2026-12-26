@@ -9,6 +9,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { API_URL, errorMessage, FinanceApi } from './api';
+import { categoryColor, categoryIcon } from './category-icon';
 import { cents, Month, reais, today } from './format';
 import { Expense } from './models';
 import { authInterceptor, Session } from './session';
@@ -21,6 +22,13 @@ describe('Dados brasileiros', () => {
     for (const invalid of ['', '49.90', '-1', '0,001', '12,', 'abc']) {
       expect(cents(invalid)).toBeNaN();
     }
+  });
+  it('escolhe o ícone da categoria pelo nome e preserva a cor do cadastro', () => {
+    expect(categoryIcon('Alimentação')).toBe('utensils');
+    expect(categoryIcon('Saude')).toBe('heart-pulse');
+    expect(categoryIcon('Casa')).toBe('shapes');
+    expect(categoryColor('#EF4444')).toBe('#EF4444');
+    expect(categoryColor('vermelho')).toBe('#597067');
   });
   it('preserva a data local e navega entre anos', () => {
     expect(today(new Date('2027-01-01T02:59:00Z'))).toBe('2026-12-31');
