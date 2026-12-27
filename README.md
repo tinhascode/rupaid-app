@@ -2,6 +2,16 @@
 
 This project was generated using [Angular CLI](https://github.com/angular/angular-cli) version 22.3.2.
 
+## Docker
+
+O `docker-compose.yml` sobe só o frontend. A API continua no Compose dela, em `http://localhost:3000`.
+
+```bash
+docker compose up --build -d
+```
+
+O app fica em `http://localhost:4200`. O navegador chama a API em `http://localhost:3000`, então a API precisa estar no ar e aceitar essa origem em `CORS_ORIGINS`.
+
 ## Development server
 
 To start a local development server, run:
