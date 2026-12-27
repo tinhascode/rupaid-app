@@ -5,7 +5,7 @@ import { provideRouter, Router } from '@angular/router';
 import { App } from './app';
 import { routes } from './app.routes';
 import { API_URL } from './core/api';
-import { Month } from './core/format';
+import { currentMonthRange, currentWeekRange, Month, monthsInRange, today } from './core/format';
 import { authInterceptor, Session } from './core/session';
 import { SalaryEditor } from './dashboard/salary-editor';
 import { Categories } from './categories/categories';
@@ -31,6 +31,54 @@ function choose(
   host.querySelector<HTMLButtonElement>('button.trigger')!.click();
   fixture.detectChanges();
   host.querySelector<HTMLButtonElement>(`[data-value="${value}"]`)!.click();
+}
+
+function dashboardStub(month: string) {
+  return {
+    month,
+    salary: { grossCents: 500000, netCents: 400000, discountsCents: 100000 },
+    summary: { totalSpentCents: 4590, balanceCents: 395410, committedPercent: 1.15 },
+    byType: { fixedCents: 0, variableCents: 4590, fixedPercent: 0, variablePercent: 100 },
+    byCategory: [],
+    comparisonWithPreviousMonth: {
+      previousMonth: '2026-11',
+      previousTotalSpentCents: 0,
+      diffCents: 4590,
+      diffPercent: null,
+    },
+  };
+}
+
+function flushProfilePage(
+  http: HttpTestingController,
+  url: string,
+  profile: {
+    id: string;
+    email: string;
+    cpf: string | null;
+    phone: string | null;
+    birthDate: string | null;
+    notifyChannel?: 'WHATSAPP' | 'EMAIL' | 'BOTH';
+    summaryFrequency?: 'WEEKLY' | 'MONTHLY';
+  } = {
+    id: 'u1',
+    email: 'teste@example.com',
+    cpf: null,
+    phone: null,
+    birthDate: null,
+    notifyChannel: 'WHATSAPP',
+    summaryFrequency: 'WEEKLY',
+  },
+  expenses: unknown[] = [],
+) {
+  const range =
+    (profile.summaryFrequency ?? 'WEEKLY') === 'MONTHLY' ? currentMonthRange() : currentWeekRange();
+  const month = today().slice(0, 7);
+  http.expectOne(`${url}/me`).flush(profile);
+  http.expectOne(`${url}/dashboard/${month}`).flush(dashboardStub(month));
+  for (const item of monthsInRange(range.start, range.end)) {
+    http.expectOne(`${url}/expenses?month=${item}&limit=100`).flush(expenses);
+  }
 }
 
 describe('App', () => {
@@ -149,6 +197,8 @@ describe('App', () => {
       .expectOne(`${TestBed.inject(API_URL)}/auth/login`)
       .flush({ accessToken: 'teste', expiresIn: 3600 });
     await router.navigateByUrl('/perfil');
+    fixture.detectChanges();
+    flushProfilePage(TestBed.inject(HttpTestingController), TestBed.inject(API_URL));
     await fixture.whenStable();
     expect(root.textContent).toContain('teste@example.com');
     expect(root.querySelector('a[href="/perfil"]')?.getAttribute('aria-current')).toBe('page');
@@ -396,7 +446,9 @@ describe('App', () => {
     fixture.detectChanges();
     expect(fixture.nativeElement.textContent).toContain('Série recente do Banco Central');
     expect(fixture.nativeElement.querySelector('app-line-chart svg')).not.toBeNull();
-    (fixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>('[aria-label="Fechar"]')!.click();
+    (fixture.nativeElement as HTMLElement)
+      .querySelector<HTMLButtonElement>('[aria-label="Fechar"]')!
+      .click();
     fixture.detectChanges();
     const bitcoin = [
       ...(fixture.nativeElement as HTMLElement).querySelectorAll<HTMLButtonElement>('button'),
@@ -431,7 +483,9 @@ describe('App', () => {
     expect(fixture.nativeElement.textContent).toContain('no período');
     expect(fixture.nativeElement.querySelector('app-line-chart svg')).not.toBeNull();
     const month = [
-      ...(fixture.nativeElement as HTMLElement).querySelectorAll<HTMLButtonElement>('.ranges button'),
+      ...(fixture.nativeElement as HTMLElement).querySelectorAll<HTMLButtonElement>(
+        '.ranges button',
+      ),
     ].find((button) => button.textContent?.includes('1 mês'))!;
     month.click();
     fixture.detectChanges();
@@ -449,5 +503,130 @@ describe('App', () => {
     });
     await fixture.whenStable();
     expect(fixture.nativeElement.textContent).toContain('26/11');
+  });
+
+  it('salva CPF, telefone e aniversário e envia o resumo semanal', async () => {
+    sessionStorage.setItem(
+      'rupaid.session',
+      JSON.stringify({ token: 'teste', expiresAt: Date.now() + 60000, email: 'teste@example.com' }),
+    );
+    const fixture = TestBed.createComponent(App);
+    const root = fixture.nativeElement as HTMLElement;
+    const http = TestBed.inject(HttpTestingController);
+    const url = TestBed.inject(API_URL);
+    await TestBed.inject(Router).navigateByUrl('/perfil');
+    fixture.detectChanges();
+    flushProfilePage(http, url);
+    await fixture.whenStable();
+    expect(root.textContent).toContain('Resumo');
+    expect(root.textContent).toContain('Cadastre e salve um telefone');
+    fill(root, '[formControlName=cpf]', '52998224725');
+    fill(root, '[formControlName=phone]', '11987654321');
+    fill(root, '[formControlName=birthDate]', '12/04/1995');
+    root.querySelector<HTMLButtonElement>('button[type=submit]')!.click();
+    const patch = http.expectOne({ method: 'PATCH', url: `${url}/me` });
+    expect(patch.request.body).toEqual({
+      cpf: '52998224725',
+      phone: '11987654321',
+      birthDate: '1995-04-12',
+    });
+    patch.flush({
+      id: 'u1',
+      email: 'teste@example.com',
+      cpf: '52998224725',
+      phone: '5511987654321',
+      birthDate: '1995-04-12',
+      notifyChannel: 'WHATSAPP',
+      summaryFrequency: 'WEEKLY',
+    });
+    fixture.detectChanges();
+    http.expectOne(`${url}/me`).flush({
+      id: 'u1',
+      email: 'teste@example.com',
+      cpf: '52998224725',
+      phone: '5511987654321',
+      birthDate: '1995-04-12',
+      notifyChannel: 'WHATSAPP',
+      summaryFrequency: 'WEEKLY',
+    });
+    await fixture.whenStable();
+    expect(root.textContent).toContain('Dados salvos');
+    const send = [...root.querySelectorAll('button')].find((button) =>
+      button.textContent?.includes('Enviar agora'),
+    )!;
+    send.click();
+    http.expectOne({ method: 'POST', url: `${url}/notifications/weekly-summary` }).flush({
+      sent: true,
+      channel: 'WHATSAPP',
+      frequency: 'WEEKLY',
+      phone: '5511987654321',
+      email: null,
+    });
+    await fixture.whenStable();
+    expect(root.textContent).toContain('Resumo enviado para (11) 98765-4321');
+  });
+
+  it('salva canal e frequência e envia o resumo mensal por e-mail', async () => {
+    sessionStorage.setItem(
+      'rupaid.session',
+      JSON.stringify({ token: 'teste', expiresAt: Date.now() + 60000, email: 'teste@example.com' }),
+    );
+    const fixture = TestBed.createComponent(App);
+    const root = fixture.nativeElement as HTMLElement;
+    const http = TestBed.inject(HttpTestingController);
+    const url = TestBed.inject(API_URL);
+    await TestBed.inject(Router).navigateByUrl('/perfil');
+    fixture.detectChanges();
+    flushProfilePage(http, url);
+    await fixture.whenStable();
+    choose(fixture, '[formControlName=notifyChannel]', 'EMAIL');
+    choose(fixture, '[formControlName=summaryFrequency]', 'MONTHLY');
+    fixture.detectChanges();
+    const month = today().slice(0, 7);
+    http.expectOne(`${url}/dashboard/${month}`).flush(dashboardStub(month));
+    http.expectOne(`${url}/expenses?month=${month}&limit=100`).flush([]);
+    await fixture.whenStable();
+    expect(root.textContent).toContain('Resumo mensal');
+    expect(root.textContent).toContain('Salve o canal, a frequência e o telefone antes de enviar.');
+    root.querySelector<HTMLButtonElement>('button[type=submit]')!.click();
+    const patch = http.expectOne({ method: 'PATCH', url: `${url}/me` });
+    expect(patch.request.body).toEqual({
+      notifyChannel: 'EMAIL',
+      summaryFrequency: 'MONTHLY',
+    });
+    patch.flush({
+      id: 'u1',
+      email: 'teste@example.com',
+      cpf: null,
+      phone: null,
+      birthDate: null,
+      notifyChannel: 'EMAIL',
+      summaryFrequency: 'MONTHLY',
+    });
+    fixture.detectChanges();
+    http.expectOne(`${url}/me`).flush({
+      id: 'u1',
+      email: 'teste@example.com',
+      cpf: null,
+      phone: null,
+      birthDate: null,
+      notifyChannel: 'EMAIL',
+      summaryFrequency: 'MONTHLY',
+    });
+    await fixture.whenStable();
+    const send = [...root.querySelectorAll('button')].find((button) =>
+      button.textContent?.includes('Enviar agora'),
+    )!;
+    expect(send.disabled).toBe(false);
+    send.click();
+    http.expectOne({ method: 'POST', url: `${url}/notifications/weekly-summary` }).flush({
+      sent: true,
+      channel: 'EMAIL',
+      frequency: 'MONTHLY',
+      phone: null,
+      email: 'teste@example.com',
+    });
+    await fixture.whenStable();
+    expect(root.textContent).toContain('Resumo enviado para teste@example.com');
   });
 });

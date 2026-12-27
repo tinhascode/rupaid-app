@@ -1,0 +1,268 @@
+<div class="stack">
+  <h1>Meu perfil</h1>
+  <div class="profile-grid">
+    <div class="stack">
+      <section class="card account">
+        <div class="row">
+          <div class="avatar" aria-hidden="true">
+            @if (email()) {
+              {{ email().charAt(0).toUpperCase() }}
+            } @else {
+              <svg lucideUserRound />
+            }
+          </div>
+          <div class="grow">
+            <h2>Conta pessoal</h2>
+            @if (email()) {
+              <small>{{ email() }}</small>
+            }
+          </div>
+        </div>
+        <button class="link" (click)="session.logout()"><svg lucideLogOut /> Sair da conta</button>
+      </section>
+
+      <section class="card preview">
+        <div class="row">
+          <span class="symbol light">
+            @if (channel() === 'EMAIL') {
+              <svg lucideMail />
+            } @else {
+              <svg lucideMessageCircle />
+            }
+          </span>
+          <div class="grow">
+            <h2>Resumo</h2>
+            <p>{{ scheduleLabel() }}</p>
+          </div>
+        </div>
+        @if (preview.error()) {
+          <app-load-error [error]="preview.error()" (retry)="preview.reload()" />
+        } @else if (preview.value(); as report) {
+          <article class="bubble">
+            <header>
+              <strong>Rupaid</strong>
+              <small>
+                @if (frequency() === 'MONTHLY') {
+                  Resumo mensal · {{ monthLabel(month.month) }}
+                } @else {
+                  Resumo semanal · {{ dayMonth(week.start) }} a {{ dayMonth(week.end) }}
+                }
+              </small>
+            </header>
+            <p class="kicker">
+              {{ frequency() === 'MONTHLY' ? 'Gastos do mês' : 'Gastos da semana' }}
+            </p>
+            <strong class="week-total">{{ money(report.periodTotal) }}</strong>
+            @if (report.dashboard.summary.committedPercent !== null) {
+              <p class="committed">
+                {{ percent(report.dashboard.summary.committedPercent) }} do líquido comprometido
+              </p>
+            }
+            <dl>
+              @if (frequency() !== 'MONTHLY') {
+                <div>
+                  <dt>Gastos do mês</dt>
+                  <dd>{{ money(report.dashboard.summary.totalSpentCents) }}</dd>
+                </div>
+              }
+              @if (report.dashboard.salary; as salary) {
+                <div>
+                  <dt>Salário líquido</dt>
+                  <dd>{{ money(salary.netCents) }}</dd>
+                </div>
+              }
+              @if (report.dashboard.summary.balanceCents !== null) {
+                <div>
+                  <dt>Saldo do mês</dt>
+                  <dd>{{ money(report.dashboard.summary.balanceCents) }}</dd>
+                </div>
+              }
+            </dl>
+            @if (report.categories.length) {
+              <h3>Por categoria</h3>
+              @for (item of report.categories; track item.name) {
+                <div class="line">
+                  <span><i class="dot" [style.background]="item.color"></i> {{ item.name }}</span>
+                  <strong>{{ money(item.total) }}</strong>
+                </div>
+              }
+            }
+            @if (report.expenses.length) {
+              <h3>Lançamentos</h3>
+              @for (item of report.expenses.slice(0, 5); track item.id + expenseDay(item)) {
+                <div class="line">
+                  <span>{{ dayMonth(expenseDay(item)) }} · {{ item.description }}</span>
+                  <strong>{{ money(expenseAmount(item)) }}</strong>
+                </div>
+              }
+              @if (report.expenses.length > 5) {
+                <small>
+                  e mais {{ report.expenses.length - 5 }} gastos
+                  {{ frequency() === 'MONTHLY' ? 'neste mês' : 'nesta semana' }}
+                </small>
+              }
+            } @else {
+              <p class="empty-week">
+                {{
+                  frequency() === 'MONTHLY'
+                    ? 'Nenhum gasto neste mês.'
+                    : 'Nenhum gasto nesta semana.'
+                }}
+              </p>
+            }
+            @if (birthdayThisPeriod()) {
+              <p class="birthday">
+                @if (frequency() === 'MONTHLY') {
+                  Feliz aniversário! Que o mês feche no azul.
+                } @else {
+                  Feliz aniversário! Que a semana seja leve e o mês feche no azul.
+                }
+              </p>
+            }
+          </article>
+        } @else {
+          <p class="preview-status" role="status">Montando a prévia do resumo…</p>
+        }
+        <p class="note">
+          O CPF não entra na mensagem. O texto do WhatsApp e o HTML do e-mail são montados pela API,
+          no visual do Rupaid.
+        </p>
+        @if (sendHint()) {
+          <p class="note">{{ sendHint() }}</p>
+        }
+        @if (send.error()) {
+          <div role="alert" class="error">{{ send.error() }}</div>
+        } @else if (sentTo()) {
+          <p class="ok" role="status">Resumo enviado para {{ sentTo() }}.</p>
+        }
+        <button
+          class="btn send"
+          type="button"
+          [disabled]="send.busy() || !canSend()"
+          (click)="sendSummary()"
+        >
+          <svg lucideSend />
+          {{ send.busy() ? 'Enviando…' : 'Enviar agora' }}
+        </button>
+      </section>
+    </div>
+
+    <div class="stack">
+      <section class="card">
+        <h2>Como receber o resumo</h2>
+        <p class="muted">
+          Escolha o canal e se o resumo sai toda semana ou só no fechamento do mês. O aniversário
+          segue o mesmo canal, às 8h.
+        </p>
+        @if (profile.error()) {
+          <app-load-error [error]="profile.error()" (retry)="profile.reload()" />
+        } @else if (profile.isLoading() && !profile.hasValue()) {
+          <p role="status">Carregando perfil…</p>
+        } @else {
+          <form class="stack data" [formGroup]="form" (ngSubmit)="submit()">
+            <app-input
+              label="CPF"
+              formControlName="cpf"
+              mask="cpf"
+              autocomplete="off"
+              hint="Opcional. Não aparece na mensagem."
+              [invalid]="submitted() && form.controls.cpf.invalid"
+              [error]="submitted() && form.controls.cpf.invalid ? 'Informe um CPF válido.' : ''"
+            />
+            <app-select
+              label="Canal"
+              formControlName="notifyChannel"
+              [options]="channelOptions"
+              hint="WhatsApp, e-mail da conta, ou os dois."
+            />
+            <app-select
+              label="Frequência"
+              formControlName="summaryFrequency"
+              [options]="frequencyOptions"
+              hint="Semanal no domingo, ou mensal no último dia do mês."
+            />
+            <app-input
+              label="Telefone"
+              formControlName="phone"
+              mask="phone"
+              autocomplete="tel"
+              [hint]="
+                form.controls.notifyChannel.value === 'EMAIL'
+                  ? 'Opcional quando o resumo sai só por e-mail.'
+                  : 'Com DDD. Obrigatório para WhatsApp.'
+              "
+              [invalid]="submitted() && form.controls.phone.invalid"
+              [error]="
+                submitted() && form.controls.phone.invalid
+                  ? 'Informe um telefone com DDD, como (11) 98765-4321.'
+                  : ''
+              "
+            />
+            <app-input
+              label="Aniversário"
+              type="date"
+              formControlName="birthDate"
+              min="1900-01-01"
+              [max]="today()"
+              hint="Opcional. Usado no recado de aniversário."
+              [invalid]="submitted() && form.controls.birthDate.invalid"
+              [error]="
+                submitted() && form.controls.birthDate.invalid
+                  ? 'Informe uma data válida, sem ser futura.'
+                  : ''
+              "
+            />
+            @if (save.error()) {
+              <div role="alert" class="error">{{ save.error() }}</div>
+            } @else if (saved()) {
+              <p class="ok" role="status">Dados salvos.</p>
+            }
+            <button class="btn" type="submit" [disabled]="save.busy()">
+              {{ save.busy() ? 'Salvando…' : 'Salvar dados' }}
+            </button>
+          </form>
+        }
+        <div class="facts">
+          <span><svg lucideIdCard /> CPF</span>
+          <span><svg lucidePhone /> WhatsApp</span>
+          <span><svg lucideMail /> E-mail</span>
+          <span><svg lucideCake /> Aniversário</span>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>Preferências do app</h2>
+        <p class="muted">As alterações são salvas neste navegador.</p>
+        @for (item of options; track item.key) {
+          <button
+            class="list-item"
+            role="switch"
+            [attr.aria-checked]="preferences.settings()[item.key]"
+            [attr.aria-label]="item.label"
+            [attr.aria-describedby]="item.key"
+            (click)="preferences.toggle(item.key)"
+          >
+            <span class="symbol">
+              @switch (item.key) {
+                @case ('dark') {
+                  <svg lucideMoon />
+                }
+                @case ('hideAmounts') {
+                  <svg lucideEyeOff />
+                }
+                @case ('reduceMotion') {
+                  <svg lucideSparkles />
+                }
+              }
+            </span>
+            <span class="grow">
+              <strong>{{ item.label }}</strong>
+              <small [id]="item.key">{{ item.description }}</small>
+            </span>
+            <span class="switch" aria-hidden="true"></span>
+          </button>
+        }
+      </section>
+    </div>
+  </div>
+</div>

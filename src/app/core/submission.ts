@@ -8,7 +8,7 @@ export class Submission {
   readonly busy = signal(false);
   readonly error = signal('');
 
-  run(request: Observable<unknown>, onSuccess: () => void) {
+  run<T>(request: Observable<T>, onSuccess: (value: T) => void) {
     if (this.busy()) return;
     this.busy.set(true);
     this.error.set('');

@@ -13,9 +13,12 @@ import {
   InvestmentHistory,
   InvestmentsOverview,
   PaymentMethod,
+  Profile,
+  ProfileInput,
   Salary,
   SalaryHistoryItem,
   SalaryInput,
+  WeeklySummaryResult,
 } from './models';
 
 export const API_URL = new InjectionToken<string>('Rupaid API', {
@@ -41,8 +44,10 @@ export function errorMessage(error: unknown): string {
         return 'E-mail ou senha inválidos.';
       case 404:
         return 'Registro não encontrado.';
+      case 409:
+        return 'Este CPF ou telefone já está em uso.';
       case 503:
-        return 'Os dados de mercado estão indisponíveis agora. Tente novamente.';
+        return 'O serviço está indisponível agora. Tente novamente.';
       case 429: {
         const seconds = Number(error.headers.get('Retry-After'));
         return `Muitas tentativas. Aguarde ${seconds > 0 ? `${seconds} segundos` : 'um momento'} e tente novamente.`;
@@ -62,6 +67,18 @@ export class FinanceApi {
 
   dashboard(month: string) {
     return this.http.get<DashboardData>(`${this.url}/dashboard/${month}`);
+  }
+
+  profile() {
+    return this.http.get<Profile>(`${this.url}/me`);
+  }
+
+  updateProfile(input: ProfileInput) {
+    return this.http.patch<Profile>(`${this.url}/me`, input);
+  }
+
+  sendWeeklySummary() {
+    return this.http.post<WeeklySummaryResult>(`${this.url}/notifications/weekly-summary`, {});
   }
 
   salary(month: string) {

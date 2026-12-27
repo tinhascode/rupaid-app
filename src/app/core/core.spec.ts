@@ -10,7 +10,19 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { API_URL, errorMessage, FinanceApi } from './api';
 import { categoryColor, categoryIcon } from './category-icon';
-import { cents, Month, reais, today } from './format';
+import {
+  cents,
+  currentMonthRange,
+  currentWeekRange,
+  formatCpf,
+  formatPhone,
+  isValidCpf,
+  isValidPhone,
+  Month,
+  monthsInRange,
+  reais,
+  today,
+} from './format';
 import { buildMonth, outOfRange } from '../ui/calendar';
 import { formatBrDate, parseBrDate } from '../ui/input';
 import { Expense } from './models';
@@ -43,6 +55,24 @@ describe('Dados brasileiros', () => {
     expect(cells.find((cell) => cell.iso === '2026-12-01')?.disabled).toBe(true);
     expect(cells.find((cell) => cell.iso === '2026-12-15')?.disabled).toBe(false);
     expect(outOfRange('2026-12-21', '2026-12-10', '2026-12-20')).toBe(true);
+  });
+  it('formata CPF e telefone e valida os dígitos', () => {
+    expect(formatCpf('52998224725')).toBe('529.982.247-25');
+    expect(isValidCpf('529.982.247-25')).toBe(true);
+    expect(isValidCpf('111.111.111-11')).toBe(false);
+    expect(formatPhone('5511987654321')).toBe('(11) 98765-4321');
+    expect(isValidPhone('(11) 98765-4321')).toBe(true);
+    expect(isValidPhone('1198765')).toBe(false);
+  });
+  it('monta a semana de segunda a domingo e os meses do intervalo', () => {
+    expect(currentWeekRange('2026-12-26')).toEqual({ start: '2026-12-21', end: '2026-12-27' });
+    expect(currentWeekRange('2026-12-27')).toEqual({ start: '2026-12-21', end: '2026-12-27' });
+    expect(monthsInRange('2026-12-28', '2027-01-03')).toEqual(['2026-12', '2027-01']);
+    expect(currentMonthRange('2026-12-26')).toEqual({
+      start: '2026-12-01',
+      end: '2026-12-31',
+      month: '2026-12',
+    });
   });
   it('preserva a data local e navega entre anos', () => {
     expect(today(new Date('2027-01-01T02:59:00Z'))).toBe('2026-12-31');
@@ -167,6 +197,46 @@ describe('Contrato da API', () => {
       headers: new HttpHeaders({ 'Retry-After': '42' }),
     });
     expect(errorMessage(error)).toContain('42 segundos');
+  });
+
+  it('lê e atualiza o perfil e dispara o resumo semanal', () => {
+    const profile = vi.fn();
+    api.profile().subscribe(profile);
+    http.expectOne(`${url}/me`).flush({
+      id: 'u1',
+      email: 'teste@example.com',
+      cpf: '52998224725',
+      phone: '5511987654321',
+      birthDate: '1995-04-12',
+      notifyChannel: 'WHATSAPP',
+      summaryFrequency: 'WEEKLY',
+    });
+    expect(profile).toHaveBeenCalledWith(
+      expect.objectContaining({ phone: '5511987654321', birthDate: '1995-04-12' }),
+    );
+    api.updateProfile({ phone: '11987654321', cpf: null }).subscribe();
+    const patch = http.expectOne(`${url}/me`);
+    expect(patch.request.method).toBe('PATCH');
+    expect(patch.request.body).toEqual({ phone: '11987654321', cpf: null });
+    patch.flush({
+      id: 'u1',
+      email: 'teste@example.com',
+      cpf: null,
+      phone: '5511987654321',
+      birthDate: '1995-04-12',
+      notifyChannel: 'EMAIL',
+      summaryFrequency: 'MONTHLY',
+    });
+    api.sendWeeklySummary().subscribe();
+    const send = http.expectOne(`${url}/notifications/weekly-summary`);
+    expect(send.request.method).toBe('POST');
+    send.flush({
+      sent: true,
+      channel: 'EMAIL',
+      frequency: 'MONTHLY',
+      phone: null,
+      email: 'teste@example.com',
+    });
   });
 
   it('consulta a visão geral e a busca de investimentos', () => {

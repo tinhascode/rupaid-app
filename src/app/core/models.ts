@@ -7,6 +7,42 @@ export interface TokenResponse {
   expiresIn: number;
 }
 
+export const notifyChannels = {
+  WHATSAPP: 'WhatsApp',
+  EMAIL: 'E-mail',
+  BOTH: 'WhatsApp e e-mail',
+} as const;
+export const summaryFrequencies = {
+  WEEKLY: 'Semanal',
+  MONTHLY: 'Mensal',
+} as const;
+export type NotifyChannel = keyof typeof notifyChannels;
+export type SummaryFrequency = keyof typeof summaryFrequencies;
+
+export interface Profile {
+  id: string;
+  email: string;
+  cpf: string | null;
+  phone: string | null;
+  birthDate: string | null;
+  notifyChannel: NotifyChannel;
+  summaryFrequency: SummaryFrequency;
+}
+export interface ProfileInput {
+  cpf?: string | null;
+  phone?: string | null;
+  birthDate?: string | null;
+  notifyChannel?: NotifyChannel;
+  summaryFrequency?: SummaryFrequency;
+}
+export interface WeeklySummaryResult {
+  sent: boolean;
+  channel: NotifyChannel;
+  frequency: SummaryFrequency;
+  phone: string | null;
+  email: string | null;
+}
+
 export interface Category {
   id: string;
   name: string;

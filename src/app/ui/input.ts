@@ -11,6 +11,7 @@ import {
 } from '@angular/core';
 import { ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
 import { LucideCalendar, LucideLockKeyhole, LucideMail, LucideSearch } from '@lucide/angular';
+import { formatCpf, formatPhone } from '../core/format';
 import { Calendar } from './calendar';
 
 @Component({
@@ -39,10 +40,27 @@ import { Calendar } from './calendar';
         <input
           [id]="controlId()"
           [attr.type]="type() === 'date' ? 'text' : type()"
-          [attr.inputmode]="type() === 'date' ? 'numeric' : inputmode() || null"
+          [attr.inputmode]="type() === 'date' || mask() ? 'numeric' : inputmode() || null"
           [attr.autocomplete]="autocomplete() || null"
-          [attr.placeholder]="placeholder() || (type() === 'date' ? 'dd/mm/aaaa' : null)"
-          [attr.maxlength]="type() === 'date' ? 10 : maxlength() || null"
+          [attr.placeholder]="
+            placeholder() ||
+            (type() === 'date'
+              ? 'dd/mm/aaaa'
+              : mask() === 'cpf'
+                ? '000.000.000-00'
+                : mask() === 'phone'
+                  ? '(00) 00000-0000'
+                  : null)
+          "
+          [attr.maxlength]="
+            type() === 'date'
+              ? 10
+              : mask() === 'cpf'
+                ? 14
+                : mask() === 'phone'
+                  ? 16
+                  : maxlength() || null
+          "
           [attr.min]="min() || null"
           [attr.max]="max() || null"
           [required]="required()"
@@ -149,6 +167,7 @@ export class TextInput implements ControlValueAccessor {
   readonly required = input(false);
   readonly invalid = input(false);
   readonly icon = input<'search' | 'mail' | 'lock' | ''>('');
+  readonly mask = input<'cpf' | 'phone' | ''>('');
   readonly fieldId = input('');
   protected readonly generatedId = `input-${Math.random().toString(36).slice(2, 8)}`;
   protected readonly controlId = computed(() => this.fieldId() || this.generatedId);
@@ -192,8 +211,9 @@ export class TextInput implements ControlValueAccessor {
 
   protected onInput(event: Event) {
     const raw = (event.target as HTMLInputElement).value;
-    const next = this.type() === 'date' ? maskBrDate(raw) : raw;
-    if (this.type() === 'date') (event.target as HTMLInputElement).value = next;
+    const masked = this.masked(raw);
+    const next = this.type() === 'date' ? maskBrDate(raw) : masked;
+    if (this.type() === 'date' || this.mask()) (event.target as HTMLInputElement).value = next;
     if (this.type() === 'date') {
       this.typed.set(next);
       const stored = parseBrDate(next);
@@ -224,8 +244,15 @@ export class TextInput implements ControlValueAccessor {
   }
 
   private apply(value: string) {
-    this.value.set(value);
-    this.typed.set(this.type() === 'date' ? formatBrDate(value) : value);
+    const next = this.type() === 'date' ? value : this.masked(value);
+    this.value.set(next);
+    this.typed.set(this.type() === 'date' ? formatBrDate(value) : next);
+  }
+
+  private masked(value: string) {
+    if (this.mask() === 'cpf') return formatCpf(value);
+    if (this.mask() === 'phone') return formatPhone(value);
+    return value;
   }
 }
 
